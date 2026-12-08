@@ -81,11 +81,20 @@ function setupIpc(ctx) {
   handle('iosSignIpa', () => require('../shared/iossign-host.js').pickIpa(ctx.iosSign && ctx.iosSign(), dialog));
   handle('deviceDo', (c) => c && typeof c === 'object' && ctx.devctl() && ctx.devctl().do(c)); // Overview: ring, lock, quick settings… (shared/devctl.js)
   handle('copyText', (text) => typeof text === 'string' && text.length < 1000 && clipboard.writeText(text));
+  // Activity copies a notification or a call. Text only, capped, never a path and never a shell.
+  handle('copyLiteral', (text) => {
+    if (typeof text !== 'string' || !text || text.length > 256 * 1024) return;
+    clipboard.writeText(text);
+  });
   handle('confirmCode', () => link.confirmCode());
   handle('cancelPair', () => { ctx.cancelPhoneInvite(); link.cancelPair(); });
-  handle('forget', () => { link.forget(); sshd.revokeAll(); }); // forgotten: it may not log in any more
+  handle('forget', () => {
+    ctx.proximityLock?.cancel();
+    link.forget();
+    sshd.revokeAll(); // forgotten: it may not log in any more
+  });
   // Disconnect (either side of the session); Connect again / Take over the computer we're a guest of.
-  handle('disconnect', () => link.disconnect());
+  handle('disconnect', () => { ctx.proximityLock?.cancel(); return link.disconnect(); });
   handle('connectAgain', () => link.connect(true));
   handle('setRoute', (address) => link.setRoute(address)); // Paired › Network: '' automatic, or one of its addresses
   // Connect on a paired device in our list that connects to us: a phone is asked as usual, a
@@ -99,7 +108,11 @@ function setupIpc(ctx) {
     discovery.invite(d.address);
   });
   handle('respondPair', (allow) => link.respondPair(allow === true)); // host: Allow / Deny
-  handle('forgetGuest', (id) => typeof id === 'string' && link.forgetGuest(id));
+  handle('forgetGuest', (id) => {
+    if (typeof id !== 'string') return false;
+    ctx.batteryAlerts.forget(id);
+    return link.forgetGuest(id);
+  });
   handle('wakePeer', (id) => typeof id === 'string' && wake.wake(id));
   handle('setWake', (on) => wake.set(on === true)); // A switch
   handle('checkWake', () => wake.check());
@@ -115,10 +128,20 @@ function setupIpc(ctx) {
     if ('keyboard' in rest) (ctx.phoneRemote ? ctx.phoneRemote.refresh() : ctx.loadRemote()); // voice typing follows Keyboard
   });
   handle('setLayout', (side) => kvm.setLayout(side));
+  handle('setPortals', (arg) => arg && typeof arg === 'object' && kvm.setPortals(arg.rules, arg.peer)); // Cursor portals (kvm.js)
   handle('moveKvm', (arg) => arg && typeof arg === 'object' && kvm.moveTo(arg.side, Number(arg.along))); // the crossing map
   handle('identifyDisplays', () => kvm.map.identify());
   handle('setKeys', (partial) => change('keys', partial, () => kvm.applyConfig())); // the hotkey lives in the helper
-  handle('setApp', (partial) => change('app', partial, () => ctx.onApp && ctx.onApp()));
+  handle('setApp', (partial) => {
+    if (!partial || typeof partial !== 'object') return;
+    const { proximityLock, ...appSettings } = partial;
+    change('app', appSettings, () => ctx.onApp && ctx.onApp());
+  });
+  handle('setProximityLock', (on) => {
+    if (typeof on !== 'boolean' || (on && !ctx.proximityLock?.supported)) return;
+    if (!on) ctx.proximityLock?.cancel();
+    change('app', { proximityLock: on }, () => ctx.proximityLock?.apply?.()); // Linux: the session watcher starts or stops
+  });
   handle('setUpdates', (partial) => {
     const p = partial || {};
     const next = {};
@@ -161,6 +184,7 @@ function setupIpc(ctx) {
   });
   handle('deckRun', (a) => { const d = ctx.deck && ctx.deck(); return d && a && typeof a === 'object' ? d.exec(a).then(() => ({ ok: true }), (e) => ({ ok: false, why: e.message })) : { ok: false }; }); // Try
   handle('deckState', (obs) => { const d = ctx.deck && ctx.deck(); return d ? d.state(obs === true, obs === 'mix').catch(() => ({})) : {}; }); // sound devices, Bluetooth devices, displays (OBS's: obs; each app's volume: 'mix')
+  handle('deckGitHub', (v) => { const d = ctx.deck && ctx.deck(); return d && d.gitHub && (v === undefined || v === null || typeof v === 'string') ? d.gitHub(v) : { hasToken: false }; }); // the Build widget's GitHub token: kept sealed, never sent back
   handle('deckObs', () => { const d = ctx.deck && ctx.deck(); return d ? d.obsConfig() : null; }); // OBS Studio's port, and whether a password is kept
   handle('deckSetObs', (v) => { const d = ctx.deck && ctx.deck(); return d && v && typeof v === 'object' ? d.setObs(v) : { on: false }; }); // → OBS's state with them
   // General › Modules (shared/modules.js): {id, on, wasOn} a switch, {restored: id} its page is back on.
@@ -184,11 +208,16 @@ function setupIpc(ctx) {
   }));
   // Audio › the mixer (shared/ui-sound-mix.js): a device's speakers for our sound (out) or ours for its (in);
   // this computer's own speakers' volume (read with no level).
-  handle('soundRoute', (o) => { if (o && typeof o === 'object' && typeof o.id === 'string' && Array.isArray(o.outs)) sound.setRoute(o.dir === 'in' ? 'in' : 'out', o.outs); ctx.push(); });
+  handle('soundRoute', (o) => { if (o && typeof o === 'object' && typeof o.id === 'string' && (Array.isArray(o.outs) || o.outs === null)) sound.setRoute(o.dir === 'in' ? 'in' : 'out', o.outs); ctx.push(); });
+  handle('soundSpeakers', (list) => { if (Array.isArray(list) && list.length <= 32 && sound.setSpeakers) sound.setSpeakers(list); }); // this computer's speakers, from the settings window (every device's mixer lists them)
+  handle('soundOwn', (v) => { const o = ctx.ownSound && ctx.ownSound(); if (!o) return; if (Array.isArray(v) && v.length <= 8) o.set(v); else if (v && typeof v === 'object' && typeof v.mode === 'string') o.mode(v.mode); else if (v && typeof v === 'object' && typeof v.def === 'string') o.setDefault(v.def); ctx.push(); }); // This device: System default or Choose devices, the speakers picked (own-sound.js)
   handle('soundVolume', (level) => require('../shared/sound-local.js').volume(process.platform, kvm.helper, level).catch(() => ({ volume: null })));
   handle('phoneMedia', (m) => m && ctx.nowPlaying && ctx.nowPlaying.control(String(m.a || ''), m.pos));
   handle('phoneBtPick', (id) => typeof id === 'string' && id && ctx.btAudio && ctx.btAudio.pick(id));
   // Camera tab: the other computer's camera here, this one's there (shared/camshare.js).
+  // Camera & Controller › Controller (shared/pad-share.js): the states read in the window, and its settings.
+  ipcMain.on('padState', (_e, st) => { const p = ctx.padShare && ctx.padShare(); if (p) p.fromWindow(st); });
+  handle('setPads', (o) => { const p = ctx.padShare && ctx.padShare(); if (p && o && typeof o === 'object') p.set(o); });
   handle('camera', (m) => {
     if (m && m.do === 'on') return ctx.setCamera(m.on === true); // Camera's switch: loads it, or stops it
     const c = ctx.camShare;
@@ -238,7 +267,7 @@ function setupIpc(ctx) {
   handle('setFiles', (partial) => {
     // shareOn/shareFolder only change through share()/unshare()
     const p = partial && typeof partial === 'object' ? { dropToMac: partial.dropToMac, mountMac: partial.mountMac, acceptFromMac: partial.acceptFromMac, edgeDrag: partial.edgeDrag,
-      shortcuts: partial.shortcuts, copyKeys: partial.copyKeys, pasteKeys: partial.pasteKeys, plain: partial.plain, outboxHours: [0, 1, 24, 168].includes(partial.outboxHours) ? partial.outboxHours : undefined, clipReceived: typeof partial.clipReceived === 'boolean' ? partial.clipReceived : undefined } : {};
+      shortcuts: partial.shortcuts, copyKeys: partial.copyKeys, pasteKeys: partial.pasteKeys, plain: partial.plain, outboxHours: [0, 1, 24, 168].includes(partial.outboxHours) ? partial.outboxHours : undefined, clipReceived: typeof partial.clipReceived === 'boolean' ? partial.clipReceived : undefined , shelf: typeof partial.shelf === 'boolean' ? partial.shelf : undefined } : {};
     Object.keys(p).forEach((k) => p[k] === undefined && delete p[k]);
     change('files', p, () => { smb.applyMount(); kvm.applyConfig(); fileClip.apply(); link.setPlain(settings.files.plain === true); });
   });
@@ -277,8 +306,12 @@ function setupIpc(ctx) {
   handle('setNotifs', (partial) => {
     const p = partial && typeof partial === 'object' ? { send: partial.send, receive: partial.receive, hideText: partial.hideText } : {};
     Object.keys(p).forEach((k) => p[k] === undefined && delete p[k]);
+    if (partial && typeof partial.batteryAlerts === 'boolean') p.batteryAlerts = partial.batteryAlerts;
     Object.assign(p, require('../shared/notifrules.js').clean(partial, settings.notifs)); // style, otpCopy, quiet, phoneApps
-    change('notifs', p, () => notifs.applySettings());
+    change('notifs', p, () => {
+      ctx.batteryAlerts.setting(settings.notifs.batteryAlerts);
+      notifs.applySettings();
+    });
   });
   handle('muteNotifApp', (arg) => arg && typeof arg.app === 'string' && notifs.setMuted(arg.app.slice(0, 300), arg.muted === true));
   handle('clearNotifHistory', () => notifs.clearHistory && notifs.clearHistory());
@@ -304,7 +337,13 @@ function setupIpc(ctx) {
   handle('pauseSend', (batch) => typeof batch === 'string' && fileDrop.pause(batch));
   handle('resumeSend', (id) => typeof id === 'string' && fileDrop.resume(id));
   handle('forgetSend', (id) => typeof id === 'string' && fileDrop.forget(id));
+  // Activity › Show in Explorer: index into the received list, never a path from the page.
+  handle('revealDrop', (index) => {
+    const recv = ctx.fileRecv;
+    if (recv && typeof recv.reveal === 'function') recv.reveal(index);
+  });
   handle('clearFiles', () => ctx.clearFiles && ctx.clearFiles());
+  handle('showFileShelf', (view) => ctx.showFileShelf && ctx.showFileShelf({ view: view === 'shelf' ? 'shelf' : 'recent' })); // File Shelf (shared/file-shelf.js)
   // With another PC the apps come through peerapps.js (no Monitor 2 or Start pinning).
   const pcPeer = () => link.peerOs !== P.OS.MAC; // a PC or a Linux computer
   handle('listApps', () => (pcPeer() ? peerApps.refresh() : apps.refresh()));
@@ -319,8 +358,8 @@ function setupIpc(ctx) {
   handle('setPcScreenMode', (mode) => pcScreen.setMode(mode));
   // A phone as the peer (phone.js, phone-bridge.js, phoneview.js; there once our server runs)
   const phone = (name, fn) => handle(name, (...args) => (ctx.phone ? fn(...args) : undefined));
-  phone('connectPhone', (id) => ctx.phone.connect(String(id)));
-  phone('disconnectPhone', () => ctx.phone.disconnect());
+  phone('connectPhone', (id) => { ctx.proximityLock?.cancel(); return ctx.phone.connect(String(id)); });
+  phone('disconnectPhone', () => { ctx.proximityLock?.cancel(); return ctx.phone.disconnect(); });
   handle('setPhone', (partial) => change('phone', partial, () => {
     if (partial && 'input' in partial && ctx.phone) ctx.phone.bridge.tellVia();
     if (partial && ('input' in partial || 'mirror' in partial || 'soundVia' in partial) && ctx.phone) ctx.phone.bridge.modesChanged(); // ADB or Native (shared/phonemodes.js)
@@ -344,6 +383,7 @@ function setupIpc(ctx) {
     } else ctx.phoneViews.openCamera(opts);
   });
   handle('takePhoto', () => !!ctx.takePhoto && ctx.takePhoto()); // Camera › Take a photo with the phone (shared/phonephoto.js)
+  handle('scanDocument', () => !!ctx.scanDocument && ctx.scanDocument()); // Camera › Scan document (shared/phonephoto.js)
   phone('phoneListCameras', () => ctx.phone && ctx.phone.bridge ? ctx.phone.bridge.listCameras() : []);
   phone('phoneOpenApp', (arg) => arg && typeof arg.id === 'string' && ctx.phoneViews.openApp(arg.id.slice(0, 200), String(arg.name || '').slice(0, 100)));
   phone('phoneCloseView', (id) => ctx.phoneViews.close(Number(id)));
@@ -368,8 +408,11 @@ function setupIpc(ctx) {
   handle('fixFirewall', () => ctx.fixFirewall());
   handle('setStartup', (on) => ctx.setStartup(on === true));
   // Not on the same network: Bluetooth on/off, and giving up on moving to Wi-Fi (netlink.js).
-  handle('setNet', (partial) => change('net', partial, () => ctx.applyNet()));
-  handle('netCancel', () => ctx.net && ctx.net.cancel());
+  handle('setNet', (partial) => {
+    if (partial?.ble === false && settings.net.ble !== false) ctx.proximityLock?.reset();
+    change('net', partial, () => ctx.applyNet());
+  });
+  handle('netCancel', () => { ctx.proximityLock?.reset(); return ctx.net?.cancel(); });
   handle('netJoinHotspot', (arg) => ctx.joinHotspot(arg));
   handle('netLocation', () => shell.openExternal('ms-settings:privacy-location')); // netsh's Wi-Fi commands need it (wifi.js)
   handle('openBluetoothSettings', () => shell.openExternal('ms-settings:bluetooth'));
@@ -378,6 +421,7 @@ function setupIpc(ctx) {
   handle('netWifi', (on) => {
     if (!ctx.net) return;
     if (on) return void ctx.net.need(on === 'hotspot' ? 'hotspot' : 'user');
+    ctx.proximityLock?.reset();
     ctx.net.drop();
     if (ctx.pcScreen.mode !== 'off') ctx.pcScreen.setMode('off'); // Bluetooth can't carry the screen
   });

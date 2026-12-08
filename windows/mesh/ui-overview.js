@@ -98,7 +98,7 @@ UI.tab({
       row(t('Terminal'), 'terminal', (s) => s.terminal.enabled, (v) => api.setTerminal({ enabled: v }), undefined, notPhone),
       row(t('Apps'), 'apps', (s) => s.pcApps.allow, (v) => api.setPcApps({ allow: v }), undefined, notPhone),
     ];
-    const pair = UI.dirCards({ rows: m2p }, { rows: p2m });
+    const pair = UI.dirCards({ rows: m2p }, { rows: p2m }, { route: true });
 
     // ---- this PC + connect by address (always visible) ----
     const addrVal = el('span', { class: 'value addr', attrs: { 'data-literal': '' } });
@@ -135,6 +135,7 @@ UI.tab({
     // QR code, and the full app over the standard one. It follows the selected phone.
     const adb = UI.adbCard();
     const tether = UI.tetherCard ? UI.tetherCard() : null; // Internet over USB (shared/ui-adb.js)
+    const phoneNet = UI.phoneNetCard ? UI.phoneNetCard() : null; // the phone's internet here (shared/ui-adb.js)
     const qrPair = UI.qrPairCard ? UI.qrPairCard() : null; // pair a phone with a QR code (shared/ui-qrpair.js)
 
     // Every phone whose screen/mouse/keyboard connection (wireless debugging or cable) is not working yet, each with
@@ -160,18 +161,29 @@ UI.tab({
     const webCard = UI.webConnCard ? UI.webConnCard() : null; // TwinDesk Web's paired devices (shared/ui-web.js)
     const doctor = UI.connectionDoctor ? UI.connectionDoctor('windows') : null;
 
-    body.append(
-      UI.card('', [addrRow, ipRow]),
-      UI.card(t('Found nearby'), [discRow, foundList, ...bleRows], { actions: [refresh] }),
-      ...(qrPair ? [qrPair.el] : []),
-      hero,
-      ...(doctor ? [doctor.el] : []),
-      adb.el,
-      ...(tether ? [tether.el] : []),
-      pair.el,
-      UI.card(t('Paired'), [pairedList]),
-      ...(webCard ? [webCard.el] : []),
-    );
+    // Three groups, as General's list: Nearby (this computer's addresses, who's around, pairing), Paired (and TwinDesk Web), Settings.
+    body.append(UI.groupedSections([
+      { id: 'nearby', title: t('Nearby'), cards: [
+          UI.card('', [addrRow, ipRow]),
+          UI.card(t('Found nearby'), [discRow, foundList], { actions: [refresh] }),
+          ...(qrPair ? [qrPair.el] : []),
+          hero,
+      ] },
+      { id: 'paired', title: t('Paired'), cards: [
+          pair.el,
+          UI.card(t('Paired'), [pairedList]),
+          ...(webCard ? [webCard.el] : []),
+      ] },
+      // An Android phone's wireless debugging, a page of its own (shared/ui-adb.js; hidden, and its link with it,
+      // without a connected phone).
+      { id: 'adb', title: t('Wireless debugging'), cards: [adb.el] },
+      { id: 'settings', title: t('Settings'), cards: [
+          UI.card(t('Bluetooth'), bleRows),
+          ...(doctor ? [doctor.el] : []),
+          ...(tether ? [tether.el] : []),
+          ...(phoneNet ? [phoneNet.el] : []),
+      ] },
+    ]));
 
     let last = null;
     let foundKey = '';
@@ -238,6 +250,8 @@ UI.tab({
       adb.update(s);
 
       if (tether) tether.update(s); // the phone's wireless debugging (shared/ui-adb.js)
+
+      if (phoneNet) phoneNet.update(s);
       const ph = s.phone || {};
       if (qrPair) qrPair.update(s);
 

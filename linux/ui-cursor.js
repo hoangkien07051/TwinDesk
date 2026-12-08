@@ -18,6 +18,7 @@ UI.tab({
   badge: (s) => (s.kvm.mouse && s.kvm.linked && !s.kvmState.paused ? 'on' : ''),
   build(body) {
     const { el, api } = UI;
+    const portals = typeof CursorPortalsUI !== "undefined" ? CursorPortalsUI.create() : null; // Cursor portals (shared/ui-cursor-portals.js)
     const t = (...args) => I18n.t(...args);
     const set = (partial) => api.setKvm(partial);
     // kvm.layout says where the PC is seen from the Mac; the Mac is on the opposite side of the PC.
@@ -53,7 +54,7 @@ UI.tab({
     const via = UI.segmented([{ value: 'auto', label: t('Auto') }, { value: 'adb', label: t('Full (ADB)') }, { value: 'phone', label: t('Limited (Accessibility)') }],
       (v) => api.setPhone(v === 'auto' ? { input: 'adb', inputPicked: false } : { input: v, inputPicked: true }));
     // With a phone: its own card on top, with the way to its wireless debugging (Connection).
-    const adbBtn = UI.button(t('Wireless Debugging'), () => UI.go('connection'), 'small');
+    const adbBtn = UI.button(t('Wireless Debugging'), () => (UI.goSection ? UI.goSection('connection', 'adb') : UI.go('connection')), 'small');
     const viaRow = UI.row(t('Control the phone with'), '', [via.el, adbBtn]);
     const viaCard = UI.card(t('Phone'), [viaRow]);
     const crossing = UI.crossingOptions(false); // hold a key to cross, the emergency return
@@ -66,6 +67,7 @@ UI.tab({
       { on: { get: (s) => s.kvm.driveOther, set: (v) => set({ driveOther: v }) }, label: t('Use {me}’s mouse and keyboard on {name}'), hint: t('Push the pointer past the edge'), rows: [
         UI.row(t('Edge resistance'), t('Push a little further to cross'), [resistance]),
         crossing.modRow,
+        crossing.stayRow,
       ] },
     );
 
@@ -74,20 +76,37 @@ UI.tab({
     const status = UI.inputStatus();
     const lock = UI.cursorLock();
 
+    // Hotkey (double-tap: cursor sharing on or off), here from the Keyboard page, in every edition.
+    const hotkey = UI.select(Object.entries(UI.HOTKEYS).map(([value, label]) => ({ value, label })), (v) => UI.api.setKeys({ hotkey: v }));
+    const hotkeyCard = UI.card(t('Hotkey'), [UI.row(t('Hotkey'), t('Double-tap to turn cursor sharing on or off'), [hotkey])]);
     body.append(
-      viaCard,
-      pair.el,
-      lock.el,
-      crossing.card,
-      UI.card(t('Feel'), [gestureRow, syncRow, shakeRow]),
-      UI.card(t('Not on the same network'), [bleRow]),
-      UI.card(t('Crowded Wi-Fi'), [bleInputRow]),
-      UI.card(t('Right now'), [status], { cls: 'keep-on' }),
-      el('div', { class: 'card-title', text: t('Where the other computer is') }),
-      el('div', { class: 'card layout' }, [map.el]),
+      // Groups, as General's list; one shows only while it has something.
+      UI.groupedSections([
+        { id: 'sharing', title: t('Sharing'), cards: [
+          viaCard,
+          pair.el,
+          UI.card(t('Right now'), [status], { cls: 'keep-on' }),
+          hotkeyCard,
+        ] },
+        { id: 'screen', title: t('Screen'), cards: [
+          el('div', { class: 'card-title', text: t('Where the other computer is') }),
+          el('div', { class: 'card layout' }, [map.el]),
+          portals && portals.el,
+        ] },
+        { id: 'feel', title: t('Look and feel'), cards: [
+          lock.el,
+          crossing.card,
+          UI.card(t('Feel'), [gestureRow, syncRow, shakeRow]),
+        ] },
+        { id: 'more', title: t('More'), cards: [
+          UI.card(t('Not on the same network'), [bleRow]),
+          UI.card(t('Crowded Wi-Fi'), [bleInputRow]),
+        ] },
+      ]),
     );
 
     return (s) => {
+      hotkey.set((s.keys && s.keys.hotkey) || 'AltRight');
       if (s.net) {
         bleInputOn = s.net.bleInput === true;
         bleInput.set(bleInputOn);
@@ -105,6 +124,7 @@ UI.tab({
       resistance.set(k.resistancePx);
       ble.set(k.ble !== false);
       lock.update(s);
+      if (portals) portals.update(s);
       crossing.update(s);
       viaCard.hidden = !UI.peer(s).phone;
       const br = (s.phone || {}).bridge || {};

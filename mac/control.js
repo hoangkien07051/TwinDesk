@@ -15,6 +15,7 @@ const ICONS = {
   cursor: 'M5 3l10 6-4.5 1.2L8.5 15z',
   keyboard: 'M2.5 6h15v8h-15z M5.5 9h1 M8.5 9h1 M11.5 9h1 M14.5 9h0 M6.5 11.5h7',
   clipboard: 'M6 4h8v13H6z M8 3h4v2.5H8z M8 9h4 M8 12h4',
+  activity: 'M3.5 5h13 M3.5 10h13 M3.5 15h8', // a short list: Activity
   files: 'M3 5h5l1.5 2H17v9H3z',
   mount: 'M3 12h14v4H3z M14 14h.5 M10 3v6 M7 6l3 3 3-3',
   terminal: 'M3 4h14v12H3z M6 8l2.5 2L6 12 M10 12h4',
@@ -283,6 +284,8 @@ const UI = {
   // The head is a route — device icon + real name, a line with an arrowhead, the
   // other device — so which way things go is clear without reading.
   dir(dir, rows, { role = '', soon = '' } = {}) {
+    const o3 = arguments[2] || {};
+    if (!soon && !role && !o3.route) return UI.dirSection(rows, { options: o3.options }); // one card of two sections (UI.pair); the Overview keeps its routes ({route: true})
     const node = (me) => {
       const ico = UI.el('span', { class: `os-ico ${me ? 'mac' : 'pc'}` });
       if (!me) ico.dataset.os = 'there';
@@ -306,9 +309,12 @@ const UI = {
     for (const e of document.querySelectorAll('[data-side]')) e.textContent = p[e.dataset.side];
     for (const e of document.querySelectorAll('[data-os]')) e.className = `os-ico ${UI.osClass(p.ico || p.os)}`;
     for (const e of document.querySelectorAll('.route')) e.setAttribute('aria-label', I18n.t('From {from} to {to}', { from: e.firstChild.textContent, to: e.lastChild.textContent }));
+    const sp = UI.sidePeer ? UI.sidePeer(p) : p;
     for (const e of document.querySelectorAll('[data-peer]')) {
       if (e.closest('[data-literal]')) continue;
-      e.textContent = e.dataset.peer.replace(/\{(\w+)\}/g, (m, k) => (k in p ? p[k] : m));
+      const q = UI.namedHere && UI.namedHere(e) ? p : sp; // this device, the other device; Connection keeps names
+      const filled = e.dataset.peer.replace(/\{(\w+)\}/g, (m, k) => (k in q ? q[k] : k === 'me' ? I18n.t('this computer') : m)); // nothing connected yet: no names
+      e.textContent = q === sp && UI.sideText ? UI.sideText(filled, sp) : filled;
     }
     return p;
   },
@@ -332,6 +338,7 @@ const UI = {
 
   // Two equal direction cards side by side (stacked when narrow), always Mac → PC first.
   pair(m2w, w2m) {
+    if (m2w && m2w.classList.contains('dir-sec')) return UI.dirOne(m2w, w2m);
     return UI.el('div', { class: 'pair' }, [m2w, w2m]);
   },
 

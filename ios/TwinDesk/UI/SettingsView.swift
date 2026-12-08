@@ -42,6 +42,24 @@ struct SettingsView: View {
                 Text(tr("Apps can’t check Local Network access. If no computer appears, check Settings › TwinDesk › Local Network. Set Paste from Other Apps to Allow so iOS doesn’t ask each time the clipboard is sent."))
                     .font(.caption).foregroundStyle(.secondary)
 
+                // Modules: a page that's off isn't shown (ActivityView.swift's Modules).
+                SectionTitle(text: tr("Modules"))
+                VStack(spacing: 0) {
+                    let pages = Page.allCases.filter { !Modules.fixed.contains($0) }
+                    ForEach(Array(pages.enumerated()), id: \.element) { i, p in
+                        if i > 0 { Divider().padding(.leading, 46) }
+                        Toggle(isOn: Binding(get: { Modules.isOn(p, core.store) }, set: { Modules.set(p, $0, core.store); core.changed() })) {
+                            HStack(spacing: 12) {
+                                Image(systemName: p.icon).font(.system(size: 13, weight: .semibold)).foregroundStyle(.white)
+                                    .frame(width: 28, height: 28).background(p.color, in: RoundedRectangle(cornerRadius: 7))
+                                Text(p.title)
+                            }
+                        }.padding(.vertical, 6)
+                    }
+                }
+                .glassCard()
+                Text(tr("A page that’s off isn’t shown. Its feature keeps the switch on its own page.")).font(.caption).foregroundStyle(.secondary)
+
                 SectionTitle(text: tr("Appearance"))
                 VStack(alignment: .leading, spacing: 10) {
                     Picker(tr("Appearance"), selection: $appearance) {
@@ -134,15 +152,7 @@ struct SettingsView: View {
                 }
                 .glassCard()
 
-                // Biometric unlock (Core/Unlock.swift): off until turned on; a computer adds this phone from its Full KVM tab.
-                SectionTitle(text: tr("Biometric unlock"))
-                VStack(alignment: .leading, spacing: 12) {
-                    ToggleRow(title: tr("Biometric unlock"), detail: !core.unlock.supported ? tr("Set up Face ID or Touch ID on this phone first")
-                              : core.unlock.on ? tr("Face ID or Touch ID can unlock computers with Full KVM. Add this phone from the computer’s Full KVM tab")
-                              : tr("Off: computers can’t ask this phone to unlock them"),
-                              on: Binding(get: { _ = core.tick; return core.unlock.on }, set: { core.unlock.on = $0 }))
-                }
-                .glassCard()
+                // Biometric unlock: its own page now (Unlock, UnlockView.swift).
 
                 SectionTitle(text: tr("Network and Bluetooth"))
                 VStack(alignment: .leading, spacing: 12) {

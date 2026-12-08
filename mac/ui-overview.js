@@ -82,6 +82,7 @@ UI.tab({
     // ---- a connected phone's wireless debugging (shared/ui-adb.js) and pairing by QR code (shared/ui-qrpair.js) ----
     const adb = UI.adbCard();
     const tether = UI.tetherCard ? UI.tetherCard() : null; // Internet over USB (shared/ui-adb.js)
+    const phoneNet = UI.phoneNetCard ? UI.phoneNetCard() : null; // the phone's internet here (shared/ui-adb.js)
     const qrPair = UI.qrPairCard ? UI.qrPairCard() : null;
     const pairedList = el('div');
     const webCard = UI.webConnCard ? UI.webConnCard() : null; // TwinDesk Web's paired devices (shared/ui-web.js)
@@ -92,20 +93,31 @@ UI.tab({
     // Biometric unlock of the partner from this computer (shared/ui-meshmgr.js, shared/unlock-client.js).
     const unlockPeers = window.UnlockPeers ? UnlockPeers.create({ on: (v) => api.unlocker('on', v), unlock: (id) => api.unlocker('unlock', id) }) : null;
     const unlockCard = unlockPeers ? UI.card(I18n.t('Biometric unlock'), [unlockPeers.el]) : null;
-    body.append(
-      permCard,
-      UI.card('', [addrRow, ipRow]),
-      UI.card(tr('Nearby'), [discRow, foundList, ...bleRows], { actions: [refresh] }),
-      ...(qrPair ? [qrPair.el] : []),
-      hero,
-      ...(unlockCard ? [unlockCard] : []),
-      ...(doctor ? [doctor.el] : []),
-      returnCard,
-      adb.el,
-      ...(tether ? [tether.el] : []),
-      UI.card(tr('Paired'), [pairedList]),
-      ...(webCard ? [webCard.el] : []),
-    );
+    // Three groups, as General's list: Nearby (this computer's addresses, who's around, pairing), Paired (and TwinDesk Web), Settings.
+    body.append(UI.groupedSections([
+      { id: 'nearby', title: tr('Nearby'), cards: [
+          permCard,
+          UI.card('', [addrRow, ipRow]),
+          UI.card(tr('Nearby'), [discRow, foundList], { actions: [refresh] }),
+          ...(qrPair ? [qrPair.el] : []),
+          hero,
+          returnCard,
+      ] },
+      { id: 'paired', title: tr('Paired'), cards: [
+          UI.card(tr('Paired'), [pairedList]),
+          ...(webCard ? [webCard.el] : []),
+      ] },
+      // An Android phone's wireless debugging, a page of its own (shared/ui-adb.js; hidden, and its link with it,
+      // without a connected phone).
+      { id: 'adb', title: tr('Wireless debugging'), cards: [adb.el] },
+      { id: 'settings', title: tr('Settings'), cards: [
+          UI.card(tr('Bluetooth'), bleRows),
+          ...(unlockCard ? [unlockCard] : []),
+          ...(doctor ? [doctor.el] : []),
+          ...(tether ? [tether.el] : []),
+          ...(phoneNet ? [phoneNet.el] : []),
+      ] },
+    ]));
 
     let foundKey = '';
     let pairedKey = '';
@@ -266,6 +278,7 @@ UI.tab({
       // the phone's wireless debugging, and pairing a phone with a QR code
       adb.update(s);
       if (tether) tether.update(s);
+      if (phoneNet) phoneNet.update(s);
       if (qrPair) qrPair.update(s);
 
       // paired: guests (they connect to us) and hosts (we connect to them)

@@ -69,6 +69,7 @@ namespace MacShare
             touch = new Touch(injector);
             injector.Moved = capture.FeedReturn;
             injector.Stops = capture.ReturnStops;
+            injector.PortalStop = capture.PortalStop;
             injector.Stuck = delegate { Dictionary<string, object> e = new Dictionary<string, object>(); e["event"] = "adminWindow"; Emit(e); }; // Inject.cs WatchStuck (#278)
             injector.LetGo = delegate (List<int> buttons, int silentMs) // Inject.cs WatchSilence
             {
@@ -116,6 +117,7 @@ namespace MacShare
 
             Dictionary<string, object> ready = new Dictionary<string, object>();
             ready["event"] = "ready";
+            if (!agent) ready["clipWatch"] = clipWatch != null; // every copy is told: clip.js stops looking for one by itself
 #if FULLKVM
             if (agent) ready["desktop"] = Agent.Desktop;
 #endif
@@ -197,6 +199,7 @@ namespace MacShare
             SoundCapture.Shutdown();
             invoker.BeginInvoke((MethodInvoker)delegate
             {
+                SysProxy.RestorePending(); // after any proxy command still queued: the user's own proxy back
                 capture.Shutdown();
                 injector.ReleaseAll();
                 Application.Exit();
@@ -305,8 +308,11 @@ namespace MacShare
                 {
                     case "ping": break;
                     case "keepalive": if (Json.Bool(c, "driven", false)) injector.Heartbeat(); break; // driven: main is alive (WatchSilence)
+                    case "portalCapabilities": c["version"] = Capture.PortalVersion; break; // cursor portals (Portals.cs)
+                    case "placePortal": if (!capture.PlacePortal(c)) error = "invalid portal destination"; break;
                     case "kvmConfig":
                         capture.TakeBack = Json.Bool(c, "takeBack", true);
+                        capture.SetPortals(c);
 #if MULTI
                         // sides: every side that leads to a connected device (CaptureMulti.cs); without it, the one side.
                         List<string> sides = Json.Strs(c, "sides");
@@ -332,7 +338,9 @@ namespace MacShare
                         capture.DeadmanMs = (int)Json.Num(c, "deadmanMs", 1500);
                         capture.DoubleTapMs = (int)Json.Num(c, "doubleTapMs", 400);
                         capture.Gestures = Json.Bool(c, "gestures", true);
+                        Shake.Home.SetLevel(Json.Str(c, "shake", "normal")); // Mouse › Shake strength (Shake.cs)
                         capture.CrossingModifier = Json.Str(c, "crossingModifier", "");
+                        capture.StayFullscreen = Json.Bool(c, "stayFullscreen", false); // #373 (FullscreenGuard.cs)
                         capture.Emergency = new EmergencyShortcut(Json.Str(c, "emergencyKeys", EmergencyShortcut.Fallback));
                         break;
                     case "crossingWatch": capture.WatchCrossingFlags(); break; // hold-to-cross (Crossing.cs)
@@ -357,6 +365,7 @@ namespace MacShare
                         break;
                     case "crossingFlags": capture.RemoteCrossingBits = (int)Json.Num(c, "flags", 0) & 15; break;
                     case "emergencyActive": capture.SetEmergencyActive(Json.Bool(c, "on", false)); break;
+                    case "shelfWatch": capture.ShelfWatch = Json.Bool(c, "on", false); break; // File Shelf: a shaken drag opens it
                     case "capture":
                         if (Json.Bool(c, "on", false)) capture.Begin(Json.Bool(c, "mouse", true), Json.Bool(c, "keyboard", true));
                         else capture.Stop(Json.Has(c, "offset") ? Json.Str(c, "side", null) : null, Json.Num(c, "offset", 0));
@@ -369,6 +378,7 @@ namespace MacShare
                         capture.Flash.Play(p, center ? null : Json.Str(c, "side", "left"), false); // the Mac arrives here
                         break;
                     case "armReturn":
+                        capture.SetPortalReturn(Json.Bool(c, "on", false) ? Json.Obj(c, "portal") : null); // through a portal: its stretch only
                         capture.ReturnZones = Capture.ParseZones(Json.Str(c, "zones", null));
                         capture.ReturnRequiresModifier = Json.Bool(c, "requireModifier", false);
 #if MULTI
@@ -409,6 +419,8 @@ namespace MacShare
                         break;
                     case "touch": touch.Set(Json.Str(c, "p", "")); break; // a viewer's fingers on this PC's screen (Touch.cs)
                     case "displays": c["displays"] = Display.List(); break;
+                    case "sysProxyGet": c["proxy"] = SysProxy.Get(); break; // the phone's internet here (SysProxy.cs, phonenet.js)
+                    case "sysProxySet": SysProxy.Set(Json.Bool(c, "enable", false), Json.Str(c, "server", ""), Json.Str(c, "bypass", ""), Json.Str(c, "pac", "")); c["ok"] = true; break;
                     case "usbWatch": c["present"] = UsbWatch.Present(); break; // current ADB phone state; UsbWatch.cs fires usbAdb events on change
                     case "wlanProfile": // add a Wi-Fi profile from inline XML — no temp file (wifi.js)
                         string wlanXml = Json.Str(c, "xml", "");
@@ -601,7 +613,10 @@ namespace MacShare
                         Injector.Type(Json.Str(c, "text", ""));
                         break;
                     case "soundCapture": Async(c, delegate (Dictionary<string, object> r) { SoundCapture.Dispatch(c, r); }); return; // this PC's sound without TwinDesk's own (SoundCapture.cs)
-                    case "caps": c["on"] = Native.Caps(Json.Has(c, "set") ? (bool?)Json.Bool(c, "set", false) : null); break; // Caps Lock, as the other computer's (#131)
+                    case "caps": // Caps Lock and Num Lock, as the other computer's (#131)
+                        c["on"] = Native.Caps(Json.Has(c, "set") ? (bool?)Json.Bool(c, "set", false) : null);
+                        c["num"] = Native.Num(Json.Has(c, "num") ? (bool?)Json.Bool(c, "num", false) : null);
+                        break;
                     case "info":
                         Native.POINT cur;
                         Native.GetCursorPos(out cur);
@@ -622,6 +637,7 @@ namespace MacShare
             if (cmd == "unswallow" && c.ContainsKey("held")) reply["held"] = c["held"];
             if (cmd == "displays") reply["displays"] = c["displays"];
             if (cmd == "caps" && c.ContainsKey("on")) reply["on"] = c["on"];
+            if (cmd == "caps" && c.ContainsKey("num")) reply["num"] = c["num"];
             if (cmd == "lane" && c.ContainsKey("port")) reply["port"] = c["port"];
             if (cmd == "lane" && c.ContainsKey("port") && c.ContainsKey("lane")) reply["lane"] = c["lane"]; // a device lane (#273): an older helper never says it
             if (cmd == "usbWatch" && c.ContainsKey("present")) reply["present"] = c["present"];

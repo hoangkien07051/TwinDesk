@@ -18,6 +18,7 @@ UI.tab({
   badge: (s) => (s.kvm.mouse && s.kvm.linked && !s.kvmState.paused ? 'on' : ''),
   build(body) {
     const { el, api } = UI;
+    const portals = typeof CursorPortalsUI !== "undefined" ? CursorPortalsUI.create() : null; // Cursor portals (shared/ui-cursor-portals.js)
     const t = (...args) => I18n.t(...args);
     const set = (partial) => api.setKvm(partial);
 
@@ -44,6 +45,7 @@ UI.tab({
       { on: { get: (s) => s.kvm.driveOther, set: (v) => set({ driveOther: v }) }, label: t('Use {me}’s mouse and keyboard on {name}'), hint: t('Push the pointer past the edge'), rows: [
         UI.row(t('Edge resistance'), t('Push a little further to cross'), [resistance]),
         crossing.modRow,
+        crossing.stayRow,
         viaRow,
       ] },
     );
@@ -51,22 +53,43 @@ UI.tab({
     const status = UI.inputStatus();
     const lock = UI.cursorLock();
 
+    // Hotkey (double-tap: cursor sharing on or off), here from the Keyboard page, in every edition.
+    const hotkey = UI.select(Object.entries(UI.HOTKEYS).map(([value, label]) => ({ value, label })), (v) => UI.api.setKeys({ hotkey: v }));
+    const hotkeyCard = UI.card(t('Hotkey'), [UI.row(t('Hotkey'), t('Double-tap to turn cursor sharing on or off'), [hotkey])]);
+    const jump = UI.jumpCard ? UI.jumpCard() : null; // Multi-device: Jump to a device (shared/ui-jump.js)
     body.append(
-      pair.el,
-      lock.el,
-      crossing.card,
-      UI.card(t('Feel'), [gestureRow, syncRow, shakeRow]),
-      UI.card(t('Not on the same network'), [bleRow]),
-      UI.card(t('Right now'), [status], { cls: 'keep-on' }),
-      UI.note('info', t('Which device each edge of the screen leads to: Multi-device › Layout.')),
+      // Groups, as General's list; one shows only while it has something.
+      UI.groupedSections([
+        { id: 'sharing', title: t('Sharing'), cards: [
+          pair.el,
+          UI.card(t('Right now'), [status], { cls: 'keep-on' }),
+          hotkeyCard,
+        ] },
+        { id: 'screen', title: t('Screen'), cards: [
+          jump && jump.el,
+          UI.note('info', t('Which device each edge of the screen leads to: Multi-device › Layout.')),
+          portals && portals.el,
+        ] },
+        { id: 'feel', title: t('Look and feel'), cards: [
+          lock.el,
+          crossing.card,
+          UI.card(t('Feel'), [gestureRow, syncRow, shakeRow]),
+        ] },
+        { id: 'more', title: t('More'), cards: [
+          UI.card(t('Not on the same network'), [bleRow]),
+        ] },
+      ]),
     );
 
     function render(s) {
+      hotkey.set((s.keys && s.keys.hotkey) || 'AltRight');
+      if (jump) jump.update(s);
       pair.update(s);
       viaRow.hidden = !UI.peer(s).phone;
       via.set(((s.phone || {}).bridge || {}).input || (((s.phone || {}).settings || {}).input === 'phone' ? 'phone' : 'adb'));
       status.update(s);
       lock.update(s);
+      if (portals) portals.update(s);
       crossing.update(s);
       speed.set(s.kvm.speed);
       reverse.set(s.kvm.reverseScroll);

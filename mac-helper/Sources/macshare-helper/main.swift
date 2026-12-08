@@ -47,7 +47,7 @@ func spaceHoldWhy(_ input: PollInput) -> String {
   }
 }
 
-let virtualDisplay = VirtualDisplay()
+let virtualDisplays = VirtualDisplays()
 let injector = Injector()
 let pasteboardWatch = PasteboardWatch()
 
@@ -87,11 +87,12 @@ func handle(_ line: String) {
   let num = { (k: String, d: Double) in (msg[k] as? NSNumber)?.doubleValue ?? d }
   switch cmd {
   case "portalCapabilities":
-    reply(id, ["version": 3])
+    reply(id, ["version": 3, "localDisplays": true])
   case "kvmConfig":
     Capture.shared.emergencyShortcut = EmergencyShortcut((msg["emergencyKeys"] as? String) ?? EmergencyShortcut.fallback)
     Capture.shared.edgeZones = zones(msg["zones"])
     Capture.shared.crossingModifier = (msg["crossingModifier"] as? String) ?? ""
+    Capture.shared.stayFullscreen = (msg["stayFullscreen"] as? Bool) ?? false // #373
     Capture.shared.takeBack = (msg["takeBack"] as? Bool) ?? true
     Capture.shared.portals = ((msg["portals"] as? [[String: Any]]) ?? []).compactMap { value in
       guard let id = value["id"] as? String, let source = value["source"] as? [String: Any],
@@ -112,7 +113,17 @@ func handle(_ line: String) {
       }
       let vk = key.isEmpty ? nil : KeyCodes.vk(key)
       if !key.isEmpty && vk == nil { return nil }
-      return Capture.Portal(id: id, side: side, display: displayID, from: from, to: to, flags: flags, key: vk)
+      var localTarget: Capture.PortalTarget? = nil
+      if (value["local"] as? Bool) == true {
+        guard let target = value["target"] as? [String: Any],
+              let tDisplay = target["display"] as? String, let tDisplayID = UInt32(tDisplay),
+              tDisplayID != displayID,
+              let tSide = target["side"] as? String, ["left", "right", "top", "bottom"].contains(tSide),
+              let tFrom = (target["from"] as? NSNumber)?.doubleValue,
+              let tTo = (target["to"] as? NSNumber)?.doubleValue, tFrom >= 0, tTo <= 1, tFrom < tTo else { return nil }
+        localTarget = Capture.PortalTarget(display: tDisplayID, side: tSide, from: tFrom, to: tTo)
+      }
+      return Capture.Portal(id: id, side: side, display: displayID, from: from, to: to, flags: flags, key: vk, localTarget: localTarget)
     }
     guard Capture.shared.startTap() else { return replyError(id, "event tap failed (Accessibility / Input Monitoring)") }
     Flash.shared.prepare()
@@ -137,7 +148,10 @@ func handle(_ line: String) {
   case "capture":
     if (msg["on"] as? Bool) == true {
       Capture.shared.startCapture(mouse: (msg["mouse"] as? Bool) ?? true, keyboard: (msg["keyboard"] as? Bool) ?? true)
-      Flash.shared.leave(at: CGEvent(source: nil)?.location ?? .zero, side: nil) // the hotkey
+      let at = CGEvent(source: nil)?.location ?? .zero
+      // File Shelf's portal: the files dragged from the shelf go on as a drag there, so the drag here ends quietly.
+      if (msg["swallowDrag"] as? Bool) == true { DragIn.shared.swallowLocalDrag(at: at) }
+      Flash.shared.leave(at: at, side: nil) // the hotkey
     } else {
       Capture.shared.stopCapture(side: msg["side"] as? String, offset: (msg["offset"] as? NSNumber)?.doubleValue)
     }
@@ -169,15 +183,8 @@ func handle(_ line: String) {
       return replyError(id, "invalid portal destination")
     }
     let rect = CGDisplayBounds(displayID)
-    guard rect.width >= 4, rect.height >= 4 else { return replyError(id, "display unavailable") }
-    let x = min(max(rect.minX + CGFloat(offset) * rect.width, rect.minX + 2), rect.maxX - 2)
-    let y = min(max(rect.minY + CGFloat(offset) * rect.height, rect.minY + 2), rect.maxY - 2)
-    let to: CGPoint
-    switch side {
-    case "top": to = CGPoint(x: x, y: rect.minY + 2)
-    case "bottom": to = CGPoint(x: x, y: rect.maxY - 2)
-    case "left": to = CGPoint(x: rect.minX + 2, y: y)
-    default: to = CGPoint(x: rect.maxX - 2, y: y)
+    guard let to = portalEntryPoint(display: rect, side: side, offset: offset) else {
+      return replyError(id, "display unavailable")
     }
     Capture.shared.warp(to)
     Capture.shared.arrived(side: side)
@@ -187,16 +194,11 @@ func handle(_ line: String) {
     Capture.shared.returnZones = zones(msg["zones"])
     Capture.shared.returnRequiresModifier = (msg["requireModifier"] as? Bool) ?? false
 #if MULTI
-    // Came in through a portal (kvm.take portal): the way back is its range (`sides` is its side alone).
-    if (msg["on"] as? Bool) == true, let value = msg["portal"] as? [String: Any],
-       let display = value["display"] as? String, let displayID = UInt32(display), CGDisplayIsActive(displayID) != 0,
-       let side = value["side"] as? String, ["left", "right", "top", "bottom"].contains(side),
-       let from = (value["from"] as? NSNumber)?.doubleValue, let to = (value["to"] as? NSNumber)?.doubleValue,
-       from.isFinite, to.isFinite, from >= 0, to <= 1, from < to {
-      Capture.shared.portalReturn = Capture.PortalReturn(display: displayID, side: side, from: from, to: to)
-    } else {
-      Capture.shared.portalReturn = nil
-    }
+    // Came in through a portal (kvm.take portal): the ways back are the driver's portals to this Mac (portals,
+    // in order; a return names one by its index), or from an older app the one it came through (portal).
+    let listed = (msg["portals"] as? [[String: Any]]) ?? (msg["portal"] as? [String: Any]).map { [$0] } ?? []
+    Capture.shared.portalReturns = (msg["on"] as? Bool) == true ? listed.compactMap(portalReturn) : []
+    Capture.shared.portalOnly = (msg["portalOnly"] as? Bool) ?? true
     let sides = (msg["sides"] as? [String]) ?? [(msg["side"] as? String) ?? "right"]
     Capture.shared.armReturn(on: (msg["on"] as? Bool) ?? false, sides: sides, resistance: num("resistancePx", 120))
 #else
@@ -243,6 +245,8 @@ func handle(_ line: String) {
       "inputMonitoring": IOHIDCheckAccess(kIOHIDRequestTypeListenEvent) == kIOHIDAccessTypeGranted,
       "screen": CGPreflightScreenCaptureAccess(),
     ])
+  case "shelfWatch": // File Shelf: shake a dragged file to open it (ShelfShake.swift)
+    ShelfShake.set(on: (msg["on"] as? Bool) ?? false)
   case "notifWatch":
     NotifWatch.shared.set(on: (msg["on"] as? Bool) ?? false)
     reply(id, ["readable": NotifWatch.shared.readable()])
@@ -271,7 +275,8 @@ func handle(_ line: String) {
     let hiDPI = (msg["hiDPI"] as? Bool) ?? false
     let hz = (msg["hz"] as? NSNumber)?.doubleValue ?? 60
     let name = (msg["name"] as? String) ?? "TwinDesk"
-    virtualDisplay.create(width: width, height: height, hiDPI: hiDPI, hz: hz, name: name) { result in
+    let slot = min(max((msg["slot"] as? NSNumber)?.intValue ?? 0, 0), VirtualDisplays.maxSlot)
+    virtualDisplays.at(slot).create(width: width, height: height, hiDPI: hiDPI, hz: hz, name: name) { result in
       switch result {
       case .success(let info): reply(id, info)
       case .failure(let err): replyError(id, err.message)
@@ -344,6 +349,14 @@ func handle(_ line: String) {
     reply(id, ["present": UsbWatch.shared.start()])
   case "clipboardInfo":
     reply(id, PasteboardWatch.info())
+  case "clipboardText":
+    // A Universal Clipboard item is fetched from the other device when it is first read, which can
+    // take seconds: read it off the main thread so input and other requests go on meanwhile (#364).
+    DispatchQueue.global(qos: .userInitiated).async {
+      let pb = NSPasteboard.general
+      let urls = pb.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL] ?? []
+      reply(id, ["text": pb.string(forType: .string) ?? "", "files": urls.map { $0.path }])
+    }
   case "audioCapture":
     AudioCapture.shared.set(on: (msg["on"] as? Bool) ?? false) { err in
       if let err = err { replyError(id, err) } else { reply(id) }
@@ -418,7 +431,7 @@ func handle(_ line: String) {
     DragIn.shared.written(drag: (msg["drag"] as? String) ?? "", index: (msg["index"] as? NSNumber)?.intValue ?? -1,
                           error: msg["error"] as? String)
   case "destroyDisplay":
-    virtualDisplay.destroy()
+    virtualDisplays.destroy(min(max((msg["slot"] as? NSNumber)?.intValue ?? 0, 0), VirtualDisplays.maxSlot))
     reply(id)
   case "bleStart":
     BlePeripheral.shared.start(info: Data(((msg["info"] as? String) ?? "{}").utf8))
@@ -469,7 +482,7 @@ DispatchQueue.global().async {
     SpaceOverview.shared.shutdown()
     Capture.shared.stopCapture(side: nil, offset: nil) // also shows the pointer again
     injector.releaseAll()
-    virtualDisplay.destroy()
+    virtualDisplays.destroyAll()
     exit(0)
   }
 }
@@ -489,3 +502,16 @@ signal(SIGPIPE, SIG_IGN) // main closed a pipe (e.g. the audio fd): just stop wr
 NSApplication.shared.setActivationPolicy(.prohibited)
 log("ready")
 NSApplication.shared.run()
+
+#if MULTI
+/// One way back through a portal (armReturn portals): a display's edge range and the keys held to cross it.
+func portalReturn(_ value: [String: Any]) -> Capture.PortalReturn? {
+  guard let display = value["display"] as? String, let displayID = UInt32(display), CGDisplayIsActive(displayID) != 0,
+        let side = value["side"] as? String, ["left", "right", "top", "bottom"].contains(side),
+        let from = (value["from"] as? NSNumber)?.doubleValue, let to = (value["to"] as? NSNumber)?.doubleValue,
+        from.isFinite, to.isFinite, from >= 0, to <= 1, from < to else { return nil }
+  let modifiers = (value["modifiers"] as? [String]) ?? []
+  guard modifiers.allSatisfy({ ["Command", "Control", "Alt", "Shift"].contains($0) }) else { return nil }
+  return Capture.PortalReturn(display: displayID, side: side, from: from, to: to, modifiers: modifiers)
+}
+#endif

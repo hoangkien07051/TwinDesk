@@ -12,13 +12,14 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/InukaAsith/TwinDesk/releases/download/v3.2.1/TwinDesk-3.2.1.apk"><img src=".github/assets/buttons/get-android.png" width="240" alt="Get it for Android"></a>
-  <a href="https://intradeus.github.io/http-protocol-redirector?r=altstore://source?url=https://raw.githubusercontent.com/InukaAsith/TwinDesk/main/altstore.json"><img src=".github/assets/buttons/get-altstore.png" width="240" alt="Add to AltStore"></a>
-  <a href="https://github.com/InukaAsith/TwinDesk/releases/download/v3.2.1/TwinDesk-Setup-3.2.1.exe"><img src=".github/assets/buttons/get-windows.png" width="240" alt="Download for Windows"></a>
+  <a href="https://github.com/InukaAsith/TwinDesk/releases/download/v3.3.4/TwinDesk-3.3.4.apk"><img src=".github/assets/buttons/get-android.png" width="210" alt="Get it for Android"></a>
+  <a href="https://github.com/InukaAsith/TwinDesk/releases/download/v3.3.4/TwinDesk-TV-3.3.4.apk"><img src=".github/assets/buttons/get-androidtv.png" width="210" alt="Get it for Android TV"></a>
+  <a href="https://intradeus.github.io/http-protocol-redirector?r=altstore://source?url=https://raw.githubusercontent.com/InukaAsith/TwinDesk/main/altstore.json"><img src=".github/assets/buttons/get-altstore.png" width="210" alt="Add to AltStore"></a>
+  <a href="https://github.com/InukaAsith/TwinDesk/releases/download/v3.3.4/TwinDesk-Setup-3.3.4.exe"><img src=".github/assets/buttons/get-windows.png" width="210" alt="Download for Windows"></a>
   <br>
-  <a href="https://github.com/InukaAsith/TwinDesk/releases/download/v3.2.1/TwinDesk-3.2.1-arm64.dmg"><img src=".github/assets/buttons/get-dmg.png" width="240" alt="Download for macOS (Apple silicon)"></a>
-  <a href="#homebrew"><img src=".github/assets/buttons/get-brew.png" width="240" alt="Install with Homebrew"></a>
-  <a href="https://github.com/InukaAsith/TwinDesk/releases/download/v3.2.1/TwinDesk-3.2.1-x86_64.AppImage"><img src=".github/assets/buttons/get-linux.png" width="240" alt="Download for Linux (AppImage)"></a>
+  <a href="https://github.com/InukaAsith/TwinDesk/releases/download/v3.3.4/TwinDesk-3.3.4-arm64.dmg"><img src=".github/assets/buttons/get-dmg.png" width="210" alt="Download for macOS (Apple silicon)"></a>
+  <a href="#homebrew"><img src=".github/assets/buttons/get-brew.png" width="210" alt="Install with Homebrew"></a>
+  <a href="https://github.com/InukaAsith/TwinDesk/releases/download/v3.3.4/TwinDesk-3.3.4-x86_64.AppImage"><img src=".github/assets/buttons/get-linux.png" width="210" alt="Download for Linux (AppImage)"></a>
 </p>
 
 <p align="center">
@@ -120,8 +121,8 @@ A native Rust input lane over UDP, a parallel file engine, hardware video. [How]
 
 **🍎 macOS**<br><sub>13 Ventura or later</sub>
 
-<a href="https://github.com/InukaAsith/TwinDesk/releases/download/v3.2.1/TwinDesk-3.2.1-arm64.dmg"><img src="https://img.shields.io/badge/Apple_Silicon-.dmg-000000?style=for-the-badge" alt="macOS, Apple Silicon"></a><br>
-<a href="https://github.com/InukaAsith/TwinDesk/releases/download/v3.2.1/TwinDesk-3.2.1-x64_Intel.dmg"><img src="https://img.shields.io/badge/Intel-.dmg-555555?style=for-the-badge" alt="macOS, Intel"></a><br>
+<a href="https://github.com/InukaAsith/TwinDesk/releases/download/v3.3.4/TwinDesk-3.3.4-arm64.dmg"><img src="https://img.shields.io/badge/Apple_Silicon-.dmg-000000?style=for-the-badge" alt="macOS, Apple Silicon"></a><br>
+<a href="https://github.com/InukaAsith/TwinDesk/releases/download/v3.3.4/TwinDesk-3.3.4-x64_Intel.dmg"><img src="https://img.shields.io/badge/Intel-.dmg-555555?style=for-the-badge" alt="macOS, Intel"></a><br>
 <a href="#homebrew"><img src="https://img.shields.io/badge/Homebrew-cask-fbb040?style=for-the-badge" alt="macOS, Homebrew"></a>
 
 </td>
@@ -129,29 +130,30 @@ A native Rust input lane over UDP, a parallel file engine, hardware video. [How]
 
 **🪟 Windows**<br><sub>10 and 11</sub>
 
-<a href="https://github.com/InukaAsith/TwinDesk/releases/download/v3.2.1/TwinDesk-Setup-3.2.1.exe"><img src="https://img.shields.io/badge/x64-Installer-0078d4?style=for-the-badge" alt="Windows, x64"></a><br>
-<a href="https://github.com/InukaAsith/TwinDesk/releases/download/v3.2.1/TwinDesk-Setup-3.2.1-arm64.exe"><img src="https://img.shields.io/badge/ARM64-Installer-005a9e?style=for-the-badge" alt="Windows on ARM"></a><br>
-<a href="https://github.com/InukaAsith/TwinDesk/releases/download/v3.2.1/TwinDesk-Portable-3.2.1.exe"><img src="https://img.shields.io/badge/Portable-.exe-3a6ea5?style=for-the-badge" alt="Windows, Portable"></a><br>
-<sub>Portable runs without installing (<a href="https://github.com/InukaAsith/TwinDesk/releases/download/v3.2.1/TwinDesk-Portable-3.2.1-arm64.exe">ARM64</a>). <a href="#full-kvm">Full KVM</a>: <a href="https://github.com/InukaAsith/TwinDesk/releases/download/v3.2.1/TwinDesk-FullKVM-Setup-3.2.1.exe">x64</a> · <a href="https://github.com/InukaAsith/TwinDesk/releases/download/v3.2.1/TwinDesk-FullKVM-Setup-3.2.1-arm64.exe">ARM64</a></sub>
+<a href="https://github.com/InukaAsith/TwinDesk/releases/download/v3.3.4/TwinDesk-Setup-3.3.4.exe"><img src="https://img.shields.io/badge/x64-Installer-0078d4?style=for-the-badge" alt="Windows, x64"></a><br>
+<a href="https://github.com/InukaAsith/TwinDesk/releases/download/v3.3.4/TwinDesk-Setup-3.3.4-arm64.exe"><img src="https://img.shields.io/badge/ARM64-Installer-005a9e?style=for-the-badge" alt="Windows on ARM"></a><br>
+<a href="https://github.com/InukaAsith/TwinDesk/releases/download/v3.3.4/TwinDesk-Portable-3.3.4.exe"><img src="https://img.shields.io/badge/Portable-.exe-3a6ea5?style=for-the-badge" alt="Windows, Portable"></a><br>
+<sub>Portable runs without installing (<a href="https://github.com/InukaAsith/TwinDesk/releases/download/v3.3.4/TwinDesk-Portable-3.3.4-arm64.exe">ARM64</a>). <a href="#full-kvm">Professional (free)</a>: <a href="https://github.com/InukaAsith/TwinDesk/releases/download/v3.3.4/TwinDesk-FullKVM-Setup-3.3.4.exe">x64</a> · <a href="https://github.com/InukaAsith/TwinDesk/releases/download/v3.3.4/TwinDesk-FullKVM-Setup-3.3.4-arm64.exe">ARM64</a></sub>
 
 </td>
 <td width="20%" align="center" valign="top">
 
-**🐧 Linux**<br><sub>X11 and Wayland, x86_64</sub>
+**🐧 Linux**<br><sub>X11 and Wayland, x86_64 and ARM</sub>
 
-<a href="https://github.com/InukaAsith/TwinDesk/releases/download/v3.2.1/TwinDesk-3.2.1-amd64.deb"><img src="https://img.shields.io/badge/Debian_·_Ubuntu-.deb-d70a53?style=for-the-badge" alt="Linux, .deb"></a><br>
+<a href="https://github.com/InukaAsith/TwinDesk/releases/download/v3.3.4/TwinDesk-3.3.4-amd64.deb"><img src="https://img.shields.io/badge/Debian_·_Ubuntu-.deb-d70a53?style=for-the-badge" alt="Linux, .deb"></a><br>
 <a href="#apt"><img src="https://img.shields.io/badge/Debian_·_Ubuntu-APT-a80030?style=for-the-badge" alt="Linux, APT repository"></a><br>
-<a href="https://github.com/InukaAsith/TwinDesk/releases/download/v3.2.1/TwinDesk-3.2.1-x86_64.AppImage"><img src="https://img.shields.io/badge/Any_distro-AppImage-f0a30a?style=for-the-badge" alt="Linux, AppImage"></a><br>
-<a href="https://github.com/InukaAsith/TwinDesk/releases/download/v3.2.1/twindesk-bin-3.2.1-1-x86_64.pkg.tar.zst"><img src="https://img.shields.io/badge/Arch-pkg.tar.zst-1793d1?style=for-the-badge" alt="Linux, Arch package"></a><br>
-<sub>NixOS: <code>nix run github:InukaAsith/TwinDesk</code> (<a href="#nixos--nix-flakes">more</a>)<br><a href="#full-kvm">Full KVM</a>: <a href="https://github.com/InukaAsith/TwinDesk/releases/download/v3.2.1/TwinDesk-FullKVM-3.2.1-amd64.deb">.deb</a> · <a href="https://github.com/InukaAsith/TwinDesk/releases/download/v3.2.1/TwinDesk-FullKVM-3.2.1-x86_64.AppImage">AppImage</a></sub>
+<a href="https://github.com/InukaAsith/TwinDesk/releases/download/v3.3.4/TwinDesk-3.3.4-x86_64.AppImage"><img src="https://img.shields.io/badge/Any_distro-AppImage-f0a30a?style=for-the-badge" alt="Linux, AppImage"></a><br>
+<a href="https://github.com/InukaAsith/TwinDesk/releases/download/v3.3.4/twindesk-bin-3.3.4-1-x86_64.pkg.tar.zst"><img src="https://img.shields.io/badge/Arch-pkg.tar.zst-1793d1?style=for-the-badge" alt="Linux, Arch package"></a><br>
+<sub>ARM: <a href="https://github.com/InukaAsith/TwinDesk/releases/download/v3.3.4/TwinDesk-3.3.4-arm64.deb">.deb</a>, <a href="https://github.com/InukaAsith/TwinDesk/releases/download/v3.3.4/TwinDesk-3.3.4-arm64.AppImage">AppImage</a><br>NixOS: <code>nix run github:InukaAsith/TwinDesk</code> (<a href="#nixos--nix-flakes">more</a>)<br><a href="#full-kvm">Professional (free)</a>: <a href="https://github.com/InukaAsith/TwinDesk/releases/download/v3.3.4/TwinDesk-FullKVM-3.3.4-amd64.deb">.deb</a> · <a href="https://github.com/InukaAsith/TwinDesk/releases/download/v3.3.4/TwinDesk-FullKVM-3.3.4-x86_64.AppImage">AppImage</a></sub>
 
 </td>
 <td width="20%" align="center" valign="top">
 
-**🤖 Android**<br><sub>10 or later, phones and tablets</sub>
+**🤖 Android**<br><sub>10 or later, phones, tablets and TVs</sub>
 
-<a href="https://github.com/InukaAsith/TwinDesk/releases/download/v3.2.1/TwinDesk-3.2.1.apk"><img src="https://img.shields.io/badge/Phone_app-.apk-3ddc84?style=for-the-badge" alt="Android app"></a><br>
-<a href="https://github.com/InukaAsith/TwinDesk/releases/download/v3.2.1/TwinDesk-3.2.1-full.apk"><img src="https://img.shields.io/badge/Full_app-.apk-1b8a4c?style=for-the-badge" alt="Android full app"></a><br>
+<a href="https://github.com/InukaAsith/TwinDesk/releases/download/v3.3.4/TwinDesk-3.3.4.apk"><img src="https://img.shields.io/badge/Phone_app-.apk-3ddc84?style=for-the-badge" alt="Android app"></a><br>
+<a href="https://github.com/InukaAsith/TwinDesk/releases/download/v3.3.4/TwinDesk-3.3.4-full.apk"><img src="https://img.shields.io/badge/Full_app-.apk-1b8a4c?style=for-the-badge" alt="Android full app"></a><br>
+<a href="https://github.com/InukaAsith/TwinDesk/releases/download/v3.3.4/TwinDesk-TV-3.3.4.apk"><img src="https://img.shields.io/badge/Android_TV-.apk-0f5132?style=for-the-badge" alt="Android TV app"></a><br>
 <sub>The full app adds notifications, texts and Accessibility; the computer can install it for you</sub>
 
 </td>
@@ -161,7 +163,7 @@ A native Rust input lane over UDP, a parallel file engine, hardware video. [How]
 
 <a href="#twindesk-web"><img src="https://img.shields.io/badge/No_app-twindesk.local-5e5ce6?style=for-the-badge" alt="TwinDesk Web, no app"></a><br>
 <a href="#altstore"><img src="https://img.shields.io/badge/AltStore-source-1c8bd6?style=for-the-badge" alt="AltStore source"></a><br>
-<a href="https://github.com/InukaAsith/TwinDesk/releases/download/v3.2.1/TwinDesk.ipa"><img src="https://img.shields.io/badge/Sideload-.ipa-555555?style=for-the-badge" alt="iPhone IPA"></a>
+<a href="https://github.com/InukaAsith/TwinDesk/releases/download/v3.3.4/TwinDesk.ipa"><img src="https://img.shields.io/badge/Sideload-.ipa-555555?style=for-the-badge" alt="iPhone IPA"></a>
 
 </td>
 </tr>
@@ -185,7 +187,7 @@ sudo apt update && sudo apt install twindesk
 
 <p align="center"><sub>The <a href="https://github.com/InukaAsith/twindesk-apt">repository</a> follows every release within a few hours.</sub></p>
 
-<p align="center"><sub>Already installed? <b>Install now</b> in the app updates it in place, with your edition's file (Portable stays Portable, Full KVM stays Full KVM). Update every device you pair: a newer TwinDesk still talks to an older one, and a new feature switches on when both sides have it.<br>
+<p align="center"><sub>Already installed? <b>Install now</b> in the app updates it in place, with your edition's file (Portable stays Portable, Professional stays Professional). Update every device you pair: a newer TwinDesk still talks to an older one, and a new feature switches on when both sides have it.<br>
 Every file and older version is on the <a href="https://github.com/InukaAsith/TwinDesk/releases">releases page</a>.</sub></p>
 
 <a name="first-launch"></a>
@@ -250,70 +252,104 @@ The IPA is unsigned: AltStore, SideStore or another signing tool signs it with y
 
 <a name="whats-new"></a>
 
-# ✨ New in 3.2
+# ✨ New in 3.3
 
 <p align="center">
-  <img src=".github/assets/v32-banner.jpg" alt="TwinDesk 3.2: a Deck on your phone, one map for every screen. The Multi-device monitor map on the Mac and the Deck on an iPhone" width="100%">
+  <img src=".github/assets/v33-hero.jpg" alt="TwinDesk 3.3: Mesh mode, reimagined. A reworked File Shelf, TwinDesk TV and more. The Share screen map, the File Shelf and TwinDesk TV" width="100%">
+</p>
+
+**Multi-device, reimagined.** Every screen goes where you drag it, a shortcut jumps the pointer to
+any monitor, a manager computer looks after the others, and your phone unlocks them.
+
+<p align="center">
+  <img src=".github/assets/v33-share.jpg" alt="Share screen in Multi-device: this Mac's screen shared to a Linux computer, with an Android tablet on the same map" width="100%">
 </p>
 
 <table>
 <tr>
 <td width="33%" valign="top">
 
-**🎛 [Deck](#deck)**<br>
-A grid of buttons on the phone for the computer: shortcuts, sound, brightness, Bluetooth, and a
-window space that arranges the computer's windows.
+**🖥 [Share screen map](#mesh)**<br>
+This computer's screens on one side, every device's own monitors on the other. Drag a screen onto
+the monitor it should fill, or add up to ten virtual displays and send each somewhere else.
 
 </td>
 <td width="33%" valign="top">
 
-**🗂 [TwinDesk Drive](#drive)**<br>
-One folder kept the same on all your computers, with no cloud. Each keeps its own copy and works
-offline.
+**⌨️ [Jump to a monitor](#mouse)**<br>
+Give any device a shortcut of 2 to 4 keys. Pressing it puts the pointer straight on that screen,
+even while you're driving another computer.
 
 </td>
 <td width="33%" valign="top">
 
-**🕸 [Multi-device, out of beta](#mesh)**<br>
-Every monitor of every device on one map, plus fast files, Camera, Remote, Deck, ReZume and Drive.
+**🛡 [Mesh managers](#mesh)**<br>
+One computer locks, sleeps, restarts or shuts down the others, each only after it accepts on its
+own screen. The phone can do it too, behind your fingerprint.
 
 </td>
 </tr>
 <tr>
 <td valign="top">
 
-**🖱 [Hold a key to cross](#mouse)**<br>
-The pointer leaves the screen only while a key is held, and an emergency shortcut brings
-everything home at once.
+**🔓 [Unlock with your phone](#full-kvm)**<br>
+Fingerprint, Face ID or Touch ID unlocks a TwinDesk Pro computer's lock and login screens. A Mac
+with Touch ID or a PC with Windows Hello can unlock other computers too.
 
 </td>
 <td valign="top">
 
-**📍 [Air mouse and laser](#remote)**<br>
-Point the phone to move the pointer, or run your slides from it with a laser pointer.
+**🗂 [File Shelf](#files)**<br>
+A place for files on their way somewhere: drop or paste them in, drag them out, or shake a file
+while dragging it and a shelf opens under the pointer.
 
 </td>
 <td valign="top">
 
-**🧳 [Portable and Full KVM](#full-kvm)**<br>
-Windows without installing, and a build that also drives the login screen, UAC and admin windows.
+**🎛 [A better Deck](#remote)**<br>
+Ready-made Media, Development, Gaming and Streaming pages, a look you set yourself, and a desk
+dashboard with coding agents, build status and a volume mixer.
+
+</td>
+</tr>
+<tr>
+<td valign="top">
+
+**📤 More ways to share**<br>
+Send with TwinDesk from Finder, Explorer or any file manager, the **phone's internet** for this
+computer, an **iPhone over USB**, and **TwinDesk TV** on Android TV.
+
+</td>
+<td valign="top">
+
+**🎮 Controller sharing**<br>
+Share this computer's controllers with other computers, several at once. Games there see an Xbox
+360 or DualShock 4 controller.
+
+</td>
+<td valign="top">
+
+**🖼 Photo backup**<br>
+Pick the phone's albums and they're copied into a folder on the computer, new photos following
+whenever the phone connects.
 
 </td>
 </tr>
 </table>
 
-Also new: **search everywhere** (<kbd>⌘K</kbd> / <kbd>Ctrl+K</kbd>), **Arrange** the sidebar,
-**General › Modules** to switch off pages you don't use, **encrypted clipboard and notification
-history**, **updates that install in place**, a **tour** for someone new, and a Linux touchpad that
-drives the other device. Everything, with credits, is in the [changelog](CHANGELOG.md).
+<p align="center">
+  <img src=".github/assets/v33-mgr.jpg" alt="Mesh manager: a Linux computer that accepted this Mac as its manager, with Lock, Sleep, Restart and Shut down" width="100%">
+</p>
 
-**New in 3.2.1:** your phone's notifications can show in **TwinDesk's own pop-ups**, with Reply, the
-app's buttons, pictures, a code's Copy and progress that fills in place (the system's stay the
-default). Each phone app can be shown, kept out of pop-ups or hidden, pop-ups can pause on a
-schedule, and one-time codes can copy themselves. **Messages** gets contact pictures, search and
-Delete; **Photos** gets albums; a call **pauses the music** on the computer; the phone's **camera**
-gets mirror, quality, light, zoom and a snapshot; mirroring can **skip adbd** over Wi-Fi; and the
-phone's screen and a shared screen can **stay on top**.
+<p align="center">
+  <img src=".github/assets/v33-shelf.jpg" alt="The File Shelf holding five files, with Share to send them to a device" width="300">
+</p>
+
+Also new: **Activity** on every device, every feature **per device** in Multi-device (sound,
+camera, clipboard, notifications and files with each device at once), **Who shares what** across
+the mesh, a laptop's **battery** on every Overview, **Linux on ARM**, and **Android Settings** in
+sections. Everything, with credits, is in the [changelog](CHANGELOG.md). 3.2 brought the
+[Deck, TwinDesk Drive and the monitor map](https://github.com/InukaAsith/TwinDesk/releases/tag/v3.2.1).
 
 <a name="iphone-headline"></a>
 
@@ -370,7 +406,7 @@ English, 简体中文, Русский, Türkçe and Português (Brasil), on comp
 </table>
 
 Also new: **Tailscale** when devices aren't on the same network, **mouse and keyboard over
-Bluetooth** for crowded Wi-Fi, **the phone keyboard as a real USB keyboard**, **pens** (an Apple
+Bluetooth** for a steadier pointer on slow Wi-Fi, **the phone keyboard as a real USB keyboard**, **pens** (an Apple
 Pencil, a stylus or a drawing tablet) with pressure and tilt in screen viewers, **4K** screens,
 **idle links that let laptops and phones sleep**, and a round of security hardening. The full list is
 in the [3.0.0 release notes](https://github.com/InukaAsith/TwinDesk/releases/tag/v3.0.0).
@@ -465,7 +501,7 @@ the IPA with your own Apple ID:
 <p>
   <a href="https://intradeus.github.io/http-protocol-redirector?r=altstore://source?url=https://raw.githubusercontent.com/InukaAsith/TwinDesk/main/altstore.json"><img src=".github/assets/buttons/get-altstore.png" width="240" alt="Add to AltStore"></a><br>
   <a href="https://intradeus.github.io/http-protocol-redirector?r=sidestore://source?url=https://raw.githubusercontent.com/InukaAsith/TwinDesk/main/altstore.json"><img src="https://img.shields.io/badge/Add_to-SideStore-8e5cf6?style=for-the-badge&logo=apple&logoColor=white" alt="Add to SideStore"></a>
-  <a href="https://github.com/InukaAsith/TwinDesk/releases/download/v3.2.1/TwinDesk.ipa"><img src="https://img.shields.io/badge/Download-.ipa-555555?style=for-the-badge" alt="Download the IPA"></a>
+  <a href="https://github.com/InukaAsith/TwinDesk/releases/download/v3.3.4/TwinDesk.ipa"><img src="https://img.shields.io/badge/Download-.ipa-555555?style=for-the-badge" alt="Download the IPA"></a>
 </p>
 
 1. Install [AltStore](https://altstore.io) or [SideStore](https://sidestore.io) on the iPhone.
@@ -501,7 +537,7 @@ and its own switch, and nothing runs until you turn it on.
 ## 🖱 One mouse and keyboard
 
 Push the pointer off the edge of your screen and **keep working on the other computer**, as if they
-were one. Your keyboard follows the pointer, and so do Caps Lock, media keys, volume and brightness.
+were one. Your keyboard follows the pointer, and so do Caps Lock, Num Lock, media keys, volume and brightness.
 Trackpad gestures (Spaces swipes, pinch to zoom, show desktop) carry over. Each computer's own
 trackpad takes its pointer back, shake the mouse to find the pointer, and a double-tap of the hotkey
 brings everything home.
@@ -550,6 +586,8 @@ other computer's screen into a window and control it from there.
 <p align="center">
   <img src=".github/assets/mac-screen-window.jpg" alt="The MacBook Pro's extended screen in a window on the Studio Mac, with the Receive screen settings" width="100%">
 </p>
+
+<a name="files"></a>
 
 ## 📁 Files, shared folders and terminal
 
@@ -607,7 +645,7 @@ a sleeping computer with Wake-on-LAN.
 | **Multi-device** | [TwinDesk Mesh](#mesh): every device at once |
 | **Deck** | The phone's grid of buttons and window space for this computer |
 | **TwinDesk iPhone** | Sign, install and refresh the iPhone app with your own Apple ID |
-| **Full KVM** | Windows and Linux: the login screen, UAC and admin windows (Full KVM build) |
+| **Login & UAC** | Windows and Linux: the login screen, UAC and admin windows (TwinDesk Professional, free) |
 | **General** | Appearance (Glass or Simple, light or dark, accent), language, Modules, Arrange, Tailscale, permissions, the tour |
 
 Every page but General, About, Connection and Overview can be switched off in **General › Modules**,
@@ -630,6 +668,15 @@ each talking straight to the others with no hub in between.
 - **One map for every monitor** (new in 3.2): drag every device's monitors into place, and the
   pointer crosses only where they touch, even through an offline device to the next one.
 - **Pair once, join all.** A new device paired with one computer meets the rest by itself.
+- **Every screen, anywhere** (new in 3.3): drag any of this computer's screens onto any device's
+  monitor, one screen to several devices or two to one monitor, with up to ten virtual displays.
+- **Jump with a shortcut** (new in 3.3): 2 to 4 keys put the pointer straight on any device.
+- **Every feature, per device** (new in 3.3): sound, microphone, camera, clipboard, notifications and
+  files with each device at once, by each pair's own choices, and **Who shares what** across the mesh.
+- **Mesh managers** (new in 3.3): one computer, or your phone, locks, sleeps, restarts or shuts
+  down the others, each only once it has accepted on its own screen.
+- **Pages follow the device** (new in 3.3): pick a TV or a browser, and the pages it can't use stay
+  one click away under the computer that can.
 
 <details>
 <summary><b>What's in Mesh, and how it differs</b></summary>
@@ -647,17 +694,25 @@ See [docs/mesh.md](docs/mesh.md).
 
 <a name="full-kvm"></a>
 
-## 🔐 Full KVM and Portable (Windows, Linux)
+## 🔐 Editions: Standard, Professional and Portable (Windows, Linux)
 
-- **Full KVM** is a separate build whose service lets TwinDesk's mouse and keyboard reach what an
-  app can't: UAC prompts, the lock screen, Ctrl+Alt+Del, windows run as administrator, polkit, and
-  the login screen after a restart or sign-out. The normal build shows the page but has none of it
-  inside. [Details](docs/full-kvm.md).
+Every edition is free and open source (GPL-3.0): no account and nothing to pay. Install one over
+another any time and your pairings and settings stay. About › Editions in the app shows which one
+you have.
+
+- **TwinDesk** (Standard) is the normal download: everything between your computers and phones.
+- **TwinDesk Professional (free)** adds a system service that lets TwinDesk's mouse and keyboard
+  reach what an app can't: UAC prompts, the lock screen, Ctrl+Alt+Del, windows run as administrator,
+  polkit, and the login screen after a restart or sign-out (the **Login & UAC** page, **Login &
+  admin** on Linux). It also has **Biometric unlock** (a phone's fingerprint or Face ID, Touch ID or
+  Windows Hello unlocks and signs in; on Windows as the default sign-in option or picked from
+  Sign-in options) and mesh managers. The Standard edition shows these pages but has none of it
+  inside. Its files are the `FullKVM` ones. [Details](docs/full-kvm.md).
 - **TwinDesk Portable** (Windows) is one .exe that runs without installing. As administrator it also
-  does the firewall, folder sharing and Wake on LAN; drivers, Full KVM and the calls' sound need the
-  installed app.
+  does the firewall, folder sharing and Wake on LAN; drivers, Login & UAC and the calls' sound need
+  the installed app.
 
-Both are on every [release](https://github.com/InukaAsith/TwinDesk/releases), and the updater keeps
+All are on every [release](https://github.com/InukaAsith/TwinDesk/releases), and the updater keeps
 each on its own edition.
 
 ---
@@ -1076,7 +1131,7 @@ November 2026. If something here is out of date or wrong, please
 | Wake-on-LAN | ✅ | ✗ | ✗ | — | ✗ | ✗ |
 | Three or more computers | ✅ ([Mesh](#mesh)) | ✅ | ✅ | ✅ | ✅ (up to 4) | ✅ (up to 3) |
 | Works without a shared network | ✅ Bluetooth, Wi-Fi Direct | ✗ | ✗ | ✗ | ✗ | ✅ |
-| At the login and lock screen | ◐ [Full KVM](#full-kvm), Windows and Linux | ✅ | ✅ | ✅ | ◐ | ✗ |
+| At the login and lock screen | ◐ [TwinDesk Professional](#full-kvm), Windows and Linux | ✅ | ✅ | ✅ | ◐ | ✗ |
 | Works with Barrier and Input Leap | ✗ | ✗ | ✅ | ✗ | ✗ | ✗ |
 | Input travels over | UDP ([tdv2](#speed)), TCP fallback | TCP | TCP | TCP | TCP | Apple's own |
 | Account or licence | none | licence | none | licence | none | Apple ID |
@@ -1383,8 +1438,8 @@ npm start                       # run from source
 npm run dist && npm run dmg     # build TwinDesk.app and TwinDesk-<version>-<arch>.dmg in mac/dist/
 ```
 
-The disk image is named after the app inside it: `TwinDesk-3.2.1-arm64.dmg` for Apple Silicon,
-`TwinDesk-3.2.1-x64.dmg` for Intel. Keep `arm64` and `x64` in the names on a release: the in-app
+The disk image is named after the app inside it: `TwinDesk-3.3.4-arm64.dmg` for Apple Silicon,
+`TwinDesk-3.3.4-x64.dmg` for Intel. Keep `arm64` and `x64` in the names on a release: the in-app
 updater picks the one for each Mac by them. `npm run dist:x64 && npm run dmg` (or `npm run
 dmg:intel`) builds the Intel app from an Apple Silicon Mac, cross-compiling the helpers and tdfast.
 

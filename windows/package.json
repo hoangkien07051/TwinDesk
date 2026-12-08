@@ -1,7 +1,7 @@
 {
   "name": "macshare-win",
   "productName": "TwinDesk",
-  "version": "3.2.1",
+  "version": "3.3.4",
   "description": "TwinDesk for Windows: pair with a Mac, view its screen, share mouse, keyboard and clipboard.",
   "license": "GPL-3.0",
   "private": true,
@@ -16,7 +16,7 @@
     "dist:portable": "node installer/build.js portable"
   },
   "dependencies": {
-    "ws": "^8.18.0"
+    "ws": "^8.23.0"
   },
   "devDependencies": {
     "electron": "^44.10.1",

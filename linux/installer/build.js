@@ -17,6 +17,16 @@ const ROOT = path.join(LIN, '..');
 const STAGE = path.join(LIN, 'dist', 'stage');
 const pkg = require(path.join(LIN, 'package.json'));
 const electronVersion = require(path.join(LIN, 'node_modules', 'electron', 'package.json')).version;
+// This machine's architecture (x64, or arm64 on a Raspberry Pi and other ARM computers, #384 by Spifey).
+// Every helper is compiled here, so it comes out the same architecture; only adb isn't (Google ships no
+// Linux ARM build): ARM packages use the system's adb (recommended), which linux/adb.js finds on PATH.
+const ARCH = process.env.TWINDESK_ARCH || (process.arch === 'arm64' ? 'arm64' : 'x64');
+// electron-builder's own fpm (the .deb) is an x86-64 build: on ARM it uses the system's (gem install fpm, #385).
+if (ARCH === 'arm64' && !process.env.USE_SYSTEM_FPM) {
+  try { execFileSync('fpm', ['--version'], { stdio: 'ignore' }); process.env.USE_SYSTEM_FPM = 'true'; } catch {
+    console.log('note: no fpm on PATH — the ARM .deb needs it (sudo apt install ruby ruby-dev && sudo gem install fpm)');
+  }
+}
 
 // The Full KVM build (docs/full-kvm.md): `TWINDESK_EDITION=full-kvm npm run dist`. Only it carries
 // linux/fullkvm and shared/fullkvm (the service); the normal packages have none of it, and the
@@ -55,6 +65,8 @@ async function main() {
     execFileSync('sh', [path.join(ROOT, 'linux-helper', 'build.sh')], { stdio: 'inherit' });
     // iPhone app signing's helper (ios-signer/): optional, the app leaves the page's work out without it.
     try { execFileSync('sh', [path.join(ROOT, 'ios-signer', 'build.sh')], { stdio: 'inherit', env: { ...process.env, TWINDESK_SIGNER_ANY_IPA: '1' } }); } catch { console.log('note: the iOS signing helper didn’t build'); }
+    // An iPhone's screen and input through the USB cable (ios-control/, shared/iosusb.js): optional too.
+    try { execFileSync('sh', [path.join(ROOT, 'ios-control', 'build.sh')], { stdio: 'inherit' }); } catch { console.log('note: the iOS control helper didn’t build'); }
   }
 
   console.log('Staging…');
@@ -72,6 +84,11 @@ async function main() {
   copy(path.join(ROOT, 'linux-helper', 'bin', 'macshare-linuxhelper'), path.join(STAGE, 'linux-helper', 'bin', 'macshare-linuxhelper'));
   if (fs.existsSync(path.join(ROOT, 'ios-signer', 'bin'))) copy(path.join(ROOT, 'ios-signer', 'bin'), path.join(STAGE, 'ios-signer', 'bin'));
   else console.log('note: no ios-signer/bin — iPhone app signing is left out (ios-signer/build.sh, with cargo)');
+  // Its own binary only: Windows' .exe is built in the same folder.
+  // Only this package's architecture (shared/iosusb.js picks by process.arch; #385 by Spifey).
+  const iosControl = [ARCH].filter((a) => fs.existsSync(path.join(ROOT, 'ios-control', 'bin', a, 'twindesk-ios-control')));
+  for (const a of iosControl) copy(path.join(ROOT, 'ios-control', 'bin', a, 'twindesk-ios-control'), path.join(STAGE, 'ios-control', 'bin', a, 'twindesk-ios-control'));
+  if (!iosControl.length) console.log('note: no ios-control/bin/*/twindesk-ios-control — an iPhone on the cable shows nothing (ios-control/build.sh, with cargo)');
   // Multi-device's helper (several watched edges, docs/multi-device.md): the same sources built with -DMULTI.
   copy(path.join(ROOT, 'linux-helper', 'bin', 'macshare-linuxhelper-multi'), path.join(STAGE, 'linux-helper', 'bin', 'macshare-linuxhelper-multi'));
   copy(path.join(ROOT, 'linux-helper', 'bin', 'twindesk-wifiap'), path.join(STAGE, 'linux-helper', 'bin', 'twindesk-wifiap'));
@@ -87,13 +104,9 @@ async function main() {
   if (!fs.existsSync(path.join(LIN, 'vendor', 'twindesk-relay.jar'))) {
     copy(path.join(ROOT, 'mac', 'vendor', 'twindesk-relay.jar'), path.join(STAGE, 'linux', 'vendor', 'twindesk-relay.jar'));
   }
-  await fetchAdb(path.join(STAGE, 'linux', 'vendor', 'adb'));
-  // The Android app with notification access, installed over the phone's through wireless debugging
-  // (phone-bridge.js installFull).
-  const dist = path.join(ROOT, 'android', 'dist');
-  const full = fs.existsSync(dist) && fs.readdirSync(dist).filter((n) => /-full\.apk$/.test(n)).sort().pop();
-  if (full) copy(path.join(dist, full), path.join(STAGE, 'linux', 'vendor', 'twindesk-android-full.apk'));
-  else console.log('note: no android/dist/*-full.apk — the package won’t offer the full Android build');
+  if (ARCH === 'x64') await fetchAdb(path.join(STAGE, 'linux', 'vendor', 'adb'));
+  // The Android app with notification access isn't packaged: Install downloads it from the release
+  // (shared/androidfull.js).
   for (const f of ['LICENSE', 'THIRD_PARTY_NOTICES', 'README.md', 'licenses']) {
     if (fs.existsSync(path.join(ROOT, f))) copy(path.join(ROOT, f), path.join(STAGE, f));
   }
@@ -117,7 +130,7 @@ async function main() {
 
   console.log('Packaging…');
   await builder.build({
-    targets: builder.Platform.LINUX.createTarget(['AppImage', 'deb'], builder.Arch.x64),
+    targets: builder.Platform.LINUX.createTarget(['AppImage', 'deb'], builder.Arch[ARCH]),
     projectDir: LIN,
     config: {
       appId: 'org.macshare.linux',
@@ -144,7 +157,7 @@ async function main() {
         depends: ['libgtk-3-0 | libgtk-3-0t64', 'libnotify4', 'libnss3', 'libxss1', 'libxtst6', 'xdg-utils',
           'libatspi2.0-0 | libatspi2.0-0t64', 'libuuid1', 'libsecret-1-0', 'libxi6', 'libxrandr2', 'libxfixes3',
           'openssl', 'dbus', 'pulseaudio-utils | pipewire-pulse', 'policykit-1 | pkexec', 'libglib2.0-0 | libglib2.0-0t64'],
-        recommends: ['bluez', 'network-manager'],
+        recommends: ['bluez', 'network-manager', ...(ARCH === 'x64' ? [] : ['adb'])],
         priority: 'optional',
         fpm: systemFiles,
       },

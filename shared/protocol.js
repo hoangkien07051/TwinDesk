@@ -123,7 +123,7 @@
       KVM_LOCK: 'kvm.lock', // either {on}: the cursor is locked on the device it is on (shared/cursorlock.js); sent only while one drives the other
       KVM_DISPLAYS: 'kvm.displays', // either {displays: [{id, x, y, w, h, scale, primary, name}]}: our monitors (shared/kvm-geom.js), on connect and when they change
       KVM_IDENTIFY: 'kvm.identify', // either {}: show each monitor's number on it for a moment (the Cursor tab's Identify)
-      KVM_CAPS: 'kvm.caps', // either {on}: my Caps Lock as I hand my input over (take, or home); the other side turns its own that way (shared/capsync.js, #131)
+      KVM_CAPS: 'kvm.caps', // either {on?, num?}: my Caps Lock and Num Lock as I hand my input over (take, or home); the other side turns its own that way (shared/capsync.js, #131)
       KVM_NEXT: 'kvm.next', // multi-device: {route, to, side, offset}: a device we drive reached an edge that leads to device `to` (docs/mesh.md)
       K_MOVE: 'k.mm',
       K_CROSSING_MODIFIERS: 'k.mod', // physical modifier state for a compatible peer's return edge
@@ -183,6 +183,8 @@
       // Notifications, Send files, copy/paste files with shortcuts
       NOTIF: 'notif', // either {id, app, appName, title, subtitle, body, at}: a notification on the sender
       NOTIF_POLICY: 'notif.policy', // either {accept}: this side shows the other's notifications
+      TASK_ALERT_POLICY: 'task.alert.policy', // phone -> computer {on}: task alerts are allowed on this socket (shared/task-alerts.js)
+      TASK_ALERT: 'task.alert', // computer -> phone {id, title, ok}: a command run through twindesk-notify ended; no command or output
       FCLIP_OFFER: 'fclip.offer', // either {id, items: [{name, dir, size}], files, bytes}: files copied with the shortcut
       FCLIP_PASTE: 'fclip.paste', // either {id}: paste them here now (the copier then sends file.offer drop:'paste')
       FCLIP_KEY: 'fclip.key', // owner->driven {action:'copy'|'paste'}: the copy/paste shortcut pressed while driving it — do it there
@@ -217,7 +219,7 @@
       CAM_ANSWER: 'cam.answer', // viewer->sharer {sdp}
       CAM_ICE: 'cam.ice', // either way {from: 'send'|'view', candidate}
       CAM_STATE: 'cam.state', // sharer->viewer {status: 'starting'|'live'|'failed'|'refused', error?}
-      SCREEN_POLICY: 'screen.policy', // either, viewer->sharer {accept, width?, height?}: a viewer is open and wants the picture (senders capture only while it is true)
+      SCREEN_POLICY: 'screen.policy', // either, viewer->sharer {accept, width?, height?, multi?}: a viewer is open and wants the picture (senders capture only while it is true). multi (optional, Multi-device Windows and Linux): this device opens a window per extra stream. Extra streams (another screen of the same sharer, shared/screen-ch.js) carry ch 1…3 on every screen.*, stream.*, rtc.*, rtc2.* and in.* message; no ch is stream 0, today's. A sharer sends ch only to a viewer that said multi. screen.state may carry place (optional): the viewer's display id that picture fills
       SCREEN_CTL: 'screen.ctl', // either, viewer->sharer {share?, mode?: 'mirror'|'extend', displayId?, close?}: start/stop or switch the other's sharing. displayId (optional, one-to-one Mac) mirrors that real display; absent, or mode extend, keeps today's path. An unknown id does not change which screen is shared. A pick while this Mac's apps hold the virtual display is not stored. Multi-device ignores displayId: one capture and one input target are shared, and a per-device off or display choice is the owner's. close (with share false: the phone viewer's Close) stops it even without remote
       SCREEN_STATE: 'screen.state', // either, sharer->viewer {on, mode, remote, modes, displays?, displayId?, spaces?, spaceHold?, desktops?}: what this side shares; remote = it takes screen.ctl. displays (optional, one-to-one) are the real screens, omitted while apps hold the virtual display and omitted in Multi-device; displayId is the one mirrored now, and is omitted while extending. spaces (optional, Mac): true only when the display this viewer is being shown has its own previous or next desktop, accessibility is trusted, remote input is not paused, and a read-only check says every on-screen window belongs to a desktop that is current. False while a window from another desktop is still visible, or while accessibility cannot be used. spaceHold (optional, Mac): "accessibility" or "overview" while remote input is paused so a touch is not sent into Mission Control. Omitted when input is not paused. desktops (optional, Mac): a bounded catalog of allowed displays and the numeric desktop ids on each, which one this viewer is actually being shown, a revision, and the capture session of the picture being shown. The capture session is assigned when capture starts and is not itself a decoded frame. No window or app contents and no thumbnails. Multi-device lists only that viewer's display. Omitted by older apps, Windows, and Linux. False, omitted spaces, Windows, and Linux: the phone shows no previous/next desktop buttons
       SCREEN_SPACE: 'screen.space', // viewer->Mac. Previous/next stays {dir:'prev'|'next', displayId?}: the desktop beside the one on the display this viewer is being shown. displayId, when present, must be that display. An absolute choice is {displayId, spaceId, index, count, rev} and no dir: that desktop on the display this viewer is being shown when the message arrives. rev is the desktops catalog revision. The Mac reads again and refuses when that id is no longer at that index, or the revision does not match this view. It does not also change which display is captured. The display is the one at message receipt; a later change, including a return to the same id when a generation is available, is refused. A Mac that only knows dir replies why dir and does not move. Ignored by older apps, Windows and Linux. The Mac runs either form only for the authenticated session allowed to send stream input, and does not send Control-arrow. It does not open Mission Control while the composition check is not clean, accessibility is not trusted, or remote input is paused. The current desktop is not a press
@@ -274,6 +276,22 @@
       // scrcpy's 12-byte packets. Only to a phone whose phone.info caps has 'mirror.native'.
       PHONE_MIRROR_WANT: 'phone.mirror.want', // computer->phone {on, key (a secret for the stream), maxSize, bitrate (b/s), fps} | {on, sync: true} (a keyframe now)
       PHONE_MIRROR_STATE: 'phone.mirror.state', // phone->computer {on, waiting (for Start on the phone), error, w, h (the picture), sw, sh (the screen, for phone.in)}
+      // A phone's screen through the computer that has it (an iPhone on its cable, an Android phone connected
+      // to it), seen and used from another computer through it (shared/phone-relay.js; ios.* from when only
+      // an iPhone came this way):
+      IOS_SCREEN_WANT: 'ios.screen.want', // viewer->Mac {on, id (its mesh id), key (a secret for the stream), pull (the viewer GETs it)} | {on, key, sync: true}
+      IOS_SCREEN_STATE: 'ios.screen.state', // Mac->viewer {key, on, error}
+      IOS_INPUT: 'ios.input', // viewer->Mac {id, key, op: touch {a, x, y} | scroll {x, y, hs, vs} | key {code, down} | button {b}} (x, y: 0…1 of the picture)
+      // Which iPhone is which on a USB cable, for the whole mesh (shared/ios-links.js):
+      IOS_LINKS: 'ios.links', // {links: {UDID: {phone (the app's device id, '' unlinked), name, at}}}
+      IOS_CABLE: 'ios.cable', // {phones: [{phone, udid, control (iOS 27: picture and input)}]}: the linked ones on the sender's cable now
+      // Apple's developer disk image from a Mac with Xcode, for a computer without it (shared/ios-ddi.js):
+      IOS_DDI_WANT: 'ios.ddi.want', // {id}
+      IOS_DDI_PART: 'ios.ddi.part', // {id, path (relative), off, data (base64)}
+      IOS_DDI_DONE: 'ios.ddi.done', // {id, files: [{path, size}]}
+      IOS_DDI_NONE: 'ios.ddi.none', // {id}: no Xcode there, or it failed
+      // The Android phones connected to the sender whose screen it serves to the mesh (shared/android-relay.js):
+      PHONE_SCREENS: 'phone.screens', // {phones: [{id, name}]}
       // What plays on the phone, for the Overview's media controls (shared/nowplaying.js, NowPlaying.kt):
       PHONE_MEDIA_WANT: 'phone.media.want', // computer->phone {on}: send phone.media (Audio › Media controls on Overview)
       PHONE_MEDIA: 'phone.media', // phone->computer {app, appName, title, artist, album, playing, duration, position, at, speed, next, prev, seek, art?} or {none, why?}; art (a data: URL) only when it changed
@@ -302,7 +320,7 @@
       DECK_SAVE: 'deck.save', // device->computer {layout}: edited there
       DECK_APPS: 'deck.apps', // device->computer {} / computer->device {apps: [{id, name, icon}]}
       DECK_CLIP: 'deck.clip', // computer->device {text}: Clipboard › Send
-      DECK_SET: 'deck.set', // device->computer {id, value 0-1}: a slider tile, while it's dragged
+      DECK_SET: 'deck.set', // device->computer {id, value 0-1}: a slider tile, while it's dragged; a mixer widget {id, app, value | mute}
       DECK_STATE: 'deck.state', // device->computer {} / computer->device {state: {volume, muted, micVolume, micMuted, outputs, inputs, bt, displays, dark, dnd}}
       DECK_WINS: 'deck.wins', // device->computer {} / computer->device {apps: [{key, name, icon, windows: [{wid, title, display}]}], displays, front}
       DECK_PLACE: 'deck.place', // device->computer {wid, display, zone?: {x, y, w, h} of 12, restore?: a minimized one brought back, op?: close|min|max|full: its own buttons} -> deck.done {id: 'place'}
@@ -343,6 +361,11 @@
       NET_RELEASE: 'net.release', // either {why}: I don't need it any more; {all: true}: Back to Bluetooth, nobody does
       NET_LAN: 'net.lan', // phone->computer {}: its own Wi-Fi network is back while it hosts a link for 'fallback' (General › Network fallback): the link can go
       NET_HOTSPOT: 'net.hotspot', // computer->phone {on}: ask the person to switch the phone's hotspot on (the screen through adb)
+      // computer->iPhone or iPad {ads, ble}, as its session starts and when it changes: ads false: this
+      // computer's Bluetooth can't advertise (Windows aborts it on some adapters), so the phone advertises
+      // instead and the computer links to it (shared/blepipe.js BlePhones, ios BleServe.swift); ble: Bluetooth
+      // with phones is on here. Older phones ignore it and keep linking only to a computer that advertises.
+      BLE_HOST: 'ble.host',
       // Calls, Messages and Media from a phone (shared/phonehub.js here, Hub.kt on the phone). Each is
       // off until switched on (its page here, or the phone's Overview); while one is off the phone
       // keeps nothing running for it: no listener, no observer, no query.
@@ -368,6 +391,12 @@
       MEDIA_VIEW: 'media.view', // computer->phone {id} | phone->computer {id, data}: a big preview
       MEDIA_SAVE: 'media.save', // computer->phone {ids}: send these files here (they come as file.offer, drop 'send')
       MEDIA_DELETE: 'media.delete', // computer->phone {ids}: remove them (phones that say media.remove) | phone->computer {ids: gone, failed, confirm: waiting for Delete tapped on the phone}
+      // Photo backup (shared/photo-backup.js; phones that say hub.state media.backup). `key` is the item's
+      // own id that stays the same across sessions (Android: as id; iPhone: its library's identifier).
+      MEDIA_INDEX: 'media.index', // computer->phone {album, before?, n, videos} | phone->computer {album, before, items: [{key, id, name, at, size, video}], more, next}
+      MEDIA_HAS: 'media.has', // computer->phone {keys} | phone->computer {keys: the ones still in the library}
+      MEDIA_BACKUP: 'media.backup', // computer->phone {id, batch}: that one file as file.offer drop 'backup' of this batch | phone->computer {batch, ok: false} when it can't be read
+      MEDIA_CHANGED: 'media.changed', // phone->computer {}: the library changed (only while hub.policy says backup)
       // Files: the phone's storage, through TwinDesk on it with All files access (no ADB). Paths are
       // relative to the phone's shared storage ('' its top, 'DCIM/Camera'), never '..'.
       FS_LIST: 'fs.list', // computer->phone {path, hidden?} | phone->computer {path, items: [{name, dir, size, at, n? (a folder's items)}], free, total, error?}
@@ -383,6 +412,9 @@
       // relay on the computer. An older phone never sends tether.state, so the computer offers nothing.
       TETHER: 'tether', // computer->phone {on: true, port, token} (its 127.0.0.1:<port> is the computer's relay) | {on: false}
       TETHER_STATE: 'tether.state', // phone->computer {can, state: 'off'|'ask'|'starting'|'on'|'error', why?}: as its session starts and on each change
+      // The phone's internet on this computer (#361, shared/phonenet.js, PhoneNet.kt):
+      PHONENET: 'phonenet', // computer->phone {on: true, token} | {on: false}
+      PHONENET_STATE: 'phonenet.state', // phone->computer {can, state: 'off'|'on'|'error', why, port, addrs: [IPv4], vpn}
       TETHER_SET: 'tether.set', // phone->computer {on}: switched off on the phone (its notification's Stop, or the VPN permission refused)
       // Signing TwinDesk for iPhone with the person's own Apple ID (shared/iossign.js, ios-signer/,
       // Signer.swift): the iPhone keeps the signing state, the computer's helper does the work.

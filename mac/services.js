@@ -75,6 +75,10 @@ function startServices({ server, getSettings, pushState, onHelperReady, clipboar
   const apps = new Apps({ server, helper, displays, stream, getSettings: s });
   const sshClient = new SshClient(server, s);
   const audio = new Audio({ server, hub, stream, getSettings: s, saveSettings: () => store.saveSettings(s()) }); // save: the mixer's routes
+  // This Mac's sound on more of its own speakers (Audio › This device › Choose devices), from the helper's capture,
+  // which leaves TwinDesk out: nothing played here is heard again.
+  const ownSound = new (require('../shared/own-sound.js').OwnSound)({ settings: s, save: () => store.saveSettings(s()), onChange: () => audio.emit('change'), capture: hub, dir: __dirname, unsupported: 'The Mac’s sound capture isn’t running (Screen Recording for TwinDesk?), so nothing plays on more speakers' });
+  ownSound.apply();
   const pcView = new PcView({ server, getSettings: s, saveSettings: () => store.saveSettings(s()) });
   const pcApps = new PcApps({ server, getSettings: s });
   const notifs = new Notifs({ server, helper, getSettings: s, saveSettings: () => store.saveSettings(s()) });
@@ -111,10 +115,10 @@ function startServices({ server, getSettings, pushState, onHelperReady, clipboar
     setTimeout(() => helper.start(), delay);
   });
 
-  // Keep the display awake while a PC is connected.
+  // Keep the display awake while a PC is connected, or Always (app.keepAwakeAlways).
   let blocker = null;
   function updateAwake() {
-    const want = s().app.keepAwake !== false && !!server.current;
+    const want = s().app.keepAwake !== false && (s().app.keepAwakeAlways === true || !!server.current);
     if (want && blocker === null) blocker = powerSaveBlocker.start('prevent-display-sleep');
     if (!want && blocker !== null) {
       powerSaveBlocker.stop(blocker);
@@ -123,10 +127,12 @@ function startServices({ server, getSettings, pushState, onHelperReady, clipboar
   }
   server.on('client', updateAwake);
   server.on('closed', updateAwake);
+  updateAwake(); // Always: from startup, nothing connected
 
   helper.start();
 
   return {
+    ownSound,
     helper, displays, stream, input, spaces, spaceLook, desktopRefresh, clipboard, kvm, terminal, drop, smb, apps, sshClient, audio, pcView, pcApps, hub, fileSend, notifs, history, fileClip, wake, appSend, updateAwake,
     shutdown() {
       pcView.shutdown();

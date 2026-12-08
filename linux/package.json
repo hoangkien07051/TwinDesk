@@ -1,7 +1,7 @@
 {
   "name": "macshare-linux",
   "productName": "TwinDesk",
-  "version": "3.2.1",
+  "version": "3.3.4",
   "description": "TwinDesk for Linux: share mouse, keyboard, clipboard, files, sound and screens with a Mac, a PC or another Linux computer.",
   "license": "GPL-3.0",
   "private": true,
@@ -14,7 +14,7 @@
     "dist": "node installer/build.js"
   },
   "dependencies": {
-    "ws": "^8.18.0"
+    "ws": "^8.23.0"
   },
   "devDependencies": {
     "electron": "^44.10.1",
